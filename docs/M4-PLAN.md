@@ -2,7 +2,7 @@
 
 *Written by the Director on 2 November 2026. The Commander said **go** the same morning.*
 
-**Progress:** slice 1 ✓ (2 Nov) · slice 2 ✓ (2 Nov) · slice 3 ✓ (22 Nov) · slice 4 next (see `docs/UNITY-PLAN.md`: the Commander decides first whether slices 4–6 are built here or in Unity)
+**Progress:** slice 1 ✓ (2 Nov) · slice 2 ✓ (2 Nov) · slice 3 ✓ (22 Nov) · slice 4 ✓ (30 Nov, built here: the Commander kept the web game; the Unity port is paused, see `docs/UNITY-PLAN.md`) · slice 5 next
 
 M4 turns the sandbox into a story you can finish in about an hour: wake in a crashed pod, survive, build a factory, calm Mooladri, find the Fragment and lift off. It is built in **six slices**. Each slice ends playable and live on GitHub Pages, so the Commander can play after each one and stop us early if something feels wrong.
 

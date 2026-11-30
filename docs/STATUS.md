@@ -2,6 +2,16 @@
 
 *Updated by the Director (Claude) at the end of every session. Newest first. The Commander reads this to know where everything stands.*
 
+## 2026-11-30: M4 slice 4 (rover and Fragment); Unity paused
+
+**The Commander kept the web game.** Unity crashed his graphics driver twice (GeForce GT 610), so the Unity port is paused and slices 4–6 are built here.
+- **Vehicle bay:** craft it (8 iron plates, 4 silicon) and place it with room around it; walk up and press **E** with 10 plates, 6 silicon and a battery in the backpack to assemble the **rover**.
+- **Driving:** **E** gets in or out; **W/S** drive, **A/D** steer, **Shift** boosts (13 m/s, 22 boosted). It cannot jump, and the camera pulls back. The parked rover is remembered in the save.
+- **Quantum Fragment:** a glowing gem on a plinth in the middle of the valley, with a pale beam you can see over the roots. Once Mooladri is calm, **hold Scan** on it. It joins the Codex and the goal moves on.
+- **New goals:** vehicle bay, rover, fragment (then "done"). SARATHI's lines for them wait to be recorded (T-040 style).
+- **Checks:** 252 tests pass (new `tests/vehicle.test.ts`), plus `scripts/playtest-rover.mjs` (bay, rover, driving, scan). Not yet checked: frame rate on a phone, and the models' size and facing against the Commander's eye.
+- **Next:** slice 5 (launch pad, fuel, lift-off). Waits for the starter ship model.
+
 ## 2026-11-22: M4 slice 3, Mooladri; Unity plan
 
 **Slice 3 of six is built and live.** The Commander's trunk concepts arrived (PR #39) and Sarvam accepted them (PR #40).

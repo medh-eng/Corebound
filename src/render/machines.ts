@@ -166,7 +166,7 @@ export const PYLON_TOP = 3.88;
 
 /** Loads the owner's machine models; any that are missing fall back to code-built versions. */
 export async function preloadMachines() {
-  const ids: MachineId[] = ['solar_lotus', 'battery', 'electrolyzer', 'smelter', 'auto_drill', 'storage_silo', 'research_station', 'coal_burner', 'silicon_furnace', 'bio_filter', 'sabatier_reactor'];
+  const ids: MachineId[] = ['solar_lotus', 'battery', 'electrolyzer', 'smelter', 'auto_drill', 'storage_silo', 'research_station', 'coal_burner', 'silicon_furnace', 'bio_filter', 'sabatier_reactor', 'vehicle_bay'];
   await Promise.all(ids.map(async (id) => { try { models.set(id, await loadModel(id)); } catch { /* fallback below */ } }));
   try { conveyorModel = await loadModel('conveyor_straight'); } catch { conveyorModel = null; }
 }

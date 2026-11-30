@@ -136,6 +136,7 @@ export const STEP_MILESTONE: Record<string, string> = {
   huxley_message: 'huxley_message', translator: 'translator', memory_logs: 'memory_logs',
   guardian_find: 'roots', seismic_scan: 'roots', move_drills: 'roots',
   bio_filters_valley: 'clear_smog', replant_bloom: 'replant_bloom', valley_calm: 'replant_bloom',
+  vehicle_bay: 'rover', rover: 'rover', fragment: 'fragment_chamber',
 };
 
 /** Saves made before slice 3 may sit on goals that slice 3 replaced; they move on to Mooladri. */

@@ -1,6 +1,7 @@
 // The guided first hour on Jivagraha: goals in order, and what SARATHI says along the way.
 import { GUARDIAN_LINES } from './scenes';
 import { VALLEY_STEPS } from './valley';
+import { VEHICLE_LINES } from './vehicles';
 
 export interface StoryGoal { id: string; text: string; sarathi: string }
 
@@ -35,7 +36,11 @@ export const CHAPTER1_GOALS: StoryGoal[] = [
   { id: 'bio_filters_valley', ...VALLEY_STEPS.bio_filters_valley },
   { id: 'replant_bloom', ...VALLEY_STEPS.replant_bloom },
   { id: 'valley_calm', text: 'Give Mooladri time to settle', sarathi: 'Stay a moment. The roots are loosening.' },
-  { id: 'done', text: 'Walk the valley path Mooladri opened, and keep your shelter breathing', sarathi: GUARDIAN_LINES.flora_bonus },
+  // M4 slice 4: the vehicle bay, the rover and the Quantum Fragment (vehicles.ts).
+  { id: 'vehicle_bay', text: 'Craft a vehicle bay (8 iron plates, 4 silicon) and place it with room around it (B)', sarathi: VEHICLE_LINES.bayPlaced },
+  { id: 'rover', text: 'Bring the rover its parts and press E at the bay to assemble it', sarathi: 'The bay needs ten iron plates, six silicon and a battery. Bring them in your backpack and press E.' },
+  { id: 'fragment', text: 'Drive the rover into the valley and scan the glowing Fragment (hold the right mouse button)', sarathi: VEHICLE_LINES.fragmentSeen },
+  { id: 'done', text: 'The Fragment points away from Jivagraha. Keep your shelter breathing; the launch pad comes next', sarathi: GUARDIAN_LINES.flora_bonus },
 ];
 
 export const SARATHI_EVENTS = {

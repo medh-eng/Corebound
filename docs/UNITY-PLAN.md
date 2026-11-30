@@ -1,6 +1,8 @@
 # Moving Corebound to Unity: the Director's advice and plan
 
-*Written by the Director on 22 November 2026, after M4 slice 3 (Mooladri). Waits for the Commander's decision.*
+*Written by the Director on 22 November 2026, after M4 slice 3 (Mooladri).*
+
+> **Decision, 30 November 2026: the Commander said no for now.** His PC (GeForce GT 610, 8 GB RAM) crashed its graphics driver twice under Unity (one full restart), and the web game already plays well. M4 slices 4–6 are built in the web game. The port in `medh-eng/Corebound-Unity` is paused at slices 1–3 (plus a rover and launch-pad prototype); nothing there is lost. Revisit if he gets stronger hardware.
 
 ## 1. Short answer
 

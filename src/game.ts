@@ -6,6 +6,9 @@ import { START_BASE, CRASH_SITE, OPENING, STORY_PROPS } from './data/base';
 import { INTRO_LINES, GUARDIAN_LINES } from './data/scenes';
 import { MOOLADRI, VALLEY_PROMPTS, STEP_DONE_LINE } from './data/valley';
 import { buildMooladri } from './render/mooladri';
+import { ROVER, FRAGMENT, VEHICLE_LINES, ROVER_COST } from './data/vehicles';
+import { ROVER_MOVE, missingParts, driveInput } from './systems/vehicle';
+import { buildRover, buildFragment } from './render/vehicles';
 import { growRoots, onRoot, stepDone, soilReady, crownGlow, type GuardianSave } from './systems/guardian';
 import { CHAPTER1_MILESTONES, STEP_MILESTONE, STUCK_HINTS, PHONE_STUCK_HINTS, STUCK, RETIRED_GOALS } from './data/chapter1';
 import { buildCrashSite } from './render/crashsite';
@@ -92,6 +95,7 @@ interface SaveData {
   flags: Record<string, boolean>;
   codex?: string[];
   guardian?: GuardianSave;   // M4 slice 3: Mooladri's roots and the planted bloom spores
+  rover?: { pos: V3; heading: V3 };   // M4 slice 4: where the rover is parked
 }
 
 const V = (v: V3) => new THREE.Vector3(v.x, v.y, v.z);
@@ -230,6 +234,29 @@ export async function startGame(opts: GameOptions) {
   const moo = buildMooladri(terrain, mooSite, domePoint, MO);
   scene.add(moo.group);
   colliders.push(...moo.colliders);
+  // ── The rover and the Quantum Fragment (M4 slice 4) ──
+  let roverPos: V3 | null = null;
+  let roverHeading: V3 = { x: 0, y: 0, z: 1 };
+  let driving = false;
+  const roverView = buildRover();
+  roverView.root.visible = false;
+  scene.add(roverView.root);
+  let roverCollider: Collider | null = null;
+  const fragmentView = buildFragment();
+  {
+    const fp = moo.valleyPoint.clone();
+    const fu = fp.clone().normalize();
+    fragmentView.root.position.copy(fp);
+    fragmentView.root.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), fu);
+    scene.add(fragmentView.root);
+  }
+  const showRover = () => {
+    if (!roverPos) return;
+    roverView.root.visible = true;
+    roverView.place(roverPos, roverHeading);
+    if (!roverCollider && !driving) { roverCollider = { pos: { ...roverPos }, radius: ROVER.parkRadius }; colliders.push(roverCollider); }
+  };
+  const hideRoverCollider = () => { if (roverCollider) { const i = colliders.indexOf(roverCollider); if (i >= 0) colliders.splice(i, 1); roverCollider = null; } };
   const gateColliders = moo.gateColliders.slice();
   colliders.push(...gateColliders);
 
@@ -495,7 +522,7 @@ export async function startGame(opts: GameOptions) {
     const data: SaveData = {
       v: 1, days, me: { pos: { ...me.pos }, heading: { ...me.heading } }, pack: pack.toJSON(), base,
       digs: voxels.digs, ore: ore.amounts(), goal: goalIndex, goalId: CHAPTER1_GOALS[goalIndex].id, mined, crafted, flags, codex: codexKnown,
-      guardian: guardian,
+      guardian: guardian, rover: roverPos ? { pos: { ...roverPos }, heading: { ...roverHeading } } : undefined,
     };
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch { /* storage full or blocked */ }
   };
@@ -516,6 +543,7 @@ export async function startGame(opts: GameOptions) {
     Object.assign(mined, d.mined); Object.assign(crafted, d.crafted); Object.assign(flags, d.flags);
     codexKnown.splice(0, codexKnown.length, ...(d.codex ?? []));
     guardian = d.guardian ?? { roots: [], planted: [] };
+    if (flags.roverBuilt && d.rover) { roverPos = d.rover.pos; roverHeading = d.rover.heading; showRover(); }
     for (const m of base.machines) addMachineView(m, m.yaw ?? 0);
     refreshFactory();
     syncGuardian();
@@ -551,6 +579,9 @@ export async function startGame(opts: GameOptions) {
       case 'guardian_find': return !!flags.guardianAwake;
       case 'seismic_scan': case 'move_drills': case 'bio_filters_valley': case 'replant_bloom': return stepDone(id, calmView(), MO);
       case 'valley_calm': return !!flags.mooladriCalm;
+      case 'vehicle_bay': return base.machines.some((m) => m.id === 'vehicle_bay');
+      case 'rover': return !!flags.roverBuilt;
+      case 'fragment': return !!flags.fragmentScanned;
       case 'auto_plates': return base.machines.filter((m) => m.id === 'smelter' && (m.fedByBelt ?? 0) > 0).reduce((s, m) => s + (m.made ?? 0), 0) >= 5;
       default: return false;
     }
@@ -1014,6 +1045,11 @@ export async function startGame(opts: GameOptions) {
     const d = MACHINES[m.id];
     const x = ` · ${machineAction('pickup')}`;
     if (m.fault) return `${d.name} · <b>needs attention</b> · <b>E</b> fix it${x}`;
+    if (d.bay) {
+      if (flags.roverBuilt) return `Vehicle bay · the rover is parked beside it${x}`;
+      const miss = missingParts((id) => pack.count(id));
+      return Object.keys(miss).length ? `Vehicle bay · rover needs ${needsText({ out: 'battery', n: 1, needs: ROVER_COST })}${x}` : `Vehicle bay · <b>E</b> assemble the rover${x}`;
+    }
     if (d.filter) return `${d.name} · ${m.working ? 'cleaning' : d.powerKW < 0 ? 'no power' : 'idle'}${x}`;
     if (d.research) return `Research station${base.research.active ? ` · ${researchById(base.research.active)!.name}` : ''} · <b>E</b> research${x}`;
     if (d.storage) return `Storage silo · ${total(m.inv)}/${d.storage}${total(m.inv) ? ` (${names(m.inv)})` : ''} · <b>E</b> take all${x}`;
@@ -1028,6 +1064,21 @@ export async function startGame(opts: GameOptions) {
   const useMachine = (m: PlacedMachine) => {
     const d = MACHINES[m.id];
     if (m.fault) { m.fault = false; sound.place(); ui.pickup(`Fixed the ${d.name.toLowerCase()}`, '#5cffd6'); return; }
+    if (d.bay) {
+      if (flags.roverBuilt) { ui.toast('The rover is parked beside the bay'); return; }
+      const miss = missingParts((id) => pack.count(id));
+      if (Object.keys(miss).length) { ui.toast(VEHICLE_LINES.roverNeeds(Object.entries(miss).map(([id, n]) => `${n} more ${ITEMS[id as ItemId].name.toLowerCase()}`).join(', '))); return; }
+      for (const [id, n] of Object.entries(ROVER_COST) as [ItemId, number][]) pack.remove(id, n);
+      flags.roverBuilt = true;
+      const outward = V(m.pos).sub(domePoint); const up0 = V(m.pos).normalize(); outward.addScaledVector(up0, -outward.dot(up0)).normalize();
+      const sp = V(m.pos).addScaledVector(outward, MACHINES.vehicle_bay.radius + ROVER.bayGap).normalize();
+      roverPos = P(sp.multiplyScalar(terrain.groundRadius(P(sp))));
+      roverHeading = P(outward);
+      showRover();
+      sound.place(); sound.goal(); ui.sarathi(VEHICLE_LINES.roverBuilt, 10);
+      advanceGoals(); save();
+      return;
+    }
     if (d.research) { openResearch(); return; }
     if (d.storage) {
       let got = 0;
@@ -1097,6 +1148,7 @@ export async function startGame(opts: GameOptions) {
     // Mooladri's trunk and the ring of roots round the valley (M4 slice 3).
     if (rise > 0.5) { const oc = moo.point.clone().addScaledVector(moo.up, 5).sub(o); const t = oc.dot(camDir); if (t > 0 && t < 45 && oc.lengthSq() - t * t < 3.4 * 3.4) hits.push([t, 'mooladri']); }
     { const oc = moo.valleyPoint.clone().addScaledVector(moo.up, 1.5).sub(o); const t = oc.dot(camDir); if (t > 0 && t < 40 && oc.lengthSq() - t * t < 8 * 8) hits.push([t + 6, 'root_valley']); }
+    if (flags.valleyOpen) { const c = moo.valleyPoint.clone().addScaledVector(moo.up, FRAGMENT.height); const oc = c.sub(o); const t = oc.dot(camDir); if (t > 0 && t < FRAGMENT.scanRange && oc.lengthSq() - t * t < FRAGMENT.glowRadius * FRAGMENT.glowRadius) hits.push([t - 3, 'quantum_fragment']); }
     const tr = story.props.find((p) => p.id === 'translator');
     if (tr && !tr.done) { const oc = tr.point.clone().addScaledVector(tr.point.clone().normalize(), 0.3).sub(o); const t = oc.dot(camDir); if (t > 0 && t < 20 && oc.lengthSq() - t * t < 0.6 * 0.6) hits.push([t, 'translator']); }
     const on = ore.raycast(o, camDir, 30); if (on) hits.push([on.t, KIND_CODEX[on.node.kind]]);
@@ -1135,7 +1187,8 @@ export async function startGame(opts: GameOptions) {
 
   const nearestMachine = (pos: THREE.Vector3, maxD: number) => {
     let best: PlacedMachine | null = null, bd = maxD;
-    for (const m of base.machines) { const d = V(m.pos).distanceTo(pos); if (d < bd) { bd = d; best = m; } }
+    // Wide machines (the vehicle bay) are reached from their edge, not their centre: you cannot walk into them.
+    for (const m of base.machines) { const d = V(m.pos).distanceTo(pos) - Math.max(0, MACHINES[m.id].radius - 1.4); if (d < bd) { bd = d; best = m; } }
     return best;
   };
 
@@ -1160,20 +1213,22 @@ export async function startGame(opts: GameOptions) {
       rig.orbitYaw -= input.mouseDX * look;
       rig.orbitPitch = THREE.MathUtils.clamp(rig.orbitPitch + input.mouseDY * look, 0.05, 1.3);
     }
-    const walk = active && rig.mode === 'follow';
-    const fwd = walk ? (input.down('KeyW') || input.down('ArrowUp') ? 1 : 0) - (input.down('KeyS') || input.down('ArrowDown') ? 1 : 0) - pad.ly : 0;
-    const side = walk ? (input.down('KeyD') || input.down('ArrowRight') ? 1 : 0) - (input.down('KeyA') || input.down('ArrowLeft') ? 1 : 0) + pad.lx : 0;
+    const walkIn = active && rig.mode === 'follow';
+    const walk = walkIn && !driving;   // on foot: tools, machines and menus
+    const fwd = walkIn ? (input.down('KeyW') || input.down('ArrowUp') ? 1 : 0) - (input.down('KeyS') || input.down('ArrowDown') ? 1 : 0) - pad.ly : 0;
+    const side = walkIn ? (input.down('KeyD') || input.down('ArrowRight') ? 1 : 0) - (input.down('KeyA') || input.down('ArrowLeft') ? 1 : 0) + pad.lx : 0;
     const sprint = input.down('ShiftLeft') || input.down('ShiftRight') || input.down('ShiftTouch');
     const jumpHit = walk && input.hit('Space');
+    if (driving) yaw = 0;   // the rover steers with A and D
     acc += dt;
     const STEP = 1 / 60;
     let first = true;
     const wasGrounded = me.grounded;
     const fallSpeed = -(me.vel.x * me.pos.x + me.vel.y * me.pos.y + me.vel.z * me.pos.z) / Math.max(1, Math.hypot(me.pos.x, me.pos.y, me.pos.z));
     while (acc >= STEP) {
-      stepMover(me, {
+      stepMover(me, driving ? driveInput(fwd, side, sprint, STEP) : {
         forward: fwd, right: side, sprint, jump: jumpHit && first, jet: walk && input.down('Space') && base.power > 0.02, yaw: first ? yaw : 0,
-      }, STEP, groundR, colliders, undefined, solidNearDigs);
+      }, STEP, groundR, colliders, driving ? ROVER_MOVE : undefined, solidNearDigs);
       first = false;
       acc -= STEP;
     }
@@ -1192,6 +1247,28 @@ export async function startGame(opts: GameOptions) {
     if (playing && !ui.paused) tickGuardian(dt, pos, shared.uTime.value);
     if (playing && !ui.paused) { tickOpening(dt); tickStuck(dt, opening >= 0 || ui.packOpen || ui.buildOpen || ui.researchOpen || ui.codexOpen || ui.logOpen || rig.mode !== 'follow'); }
     let prompt: string | null = null;
+    // The rover (M4 slice 4): E to get in or out; A and D steer while driving.
+    if (playing && roverPos) {
+      if (driving) {
+        roverPos = { ...me.pos }; roverHeading = { ...me.heading };
+        roverView.place(roverPos, roverHeading);
+        prompt = 'Driving the rover · <b>W</b>/<b>S</b> drive · <b>A</b>/<b>D</b> steer · <b>Shift</b> boost · <b>E</b> get out';
+        if (walkIn && input.hit('KeyE')) {
+          driving = false;
+          const upR = V(me.pos).normalize(); const sideR = new THREE.Vector3().crossVectors(V(me.heading), upR).normalize();
+          const out = V(me.pos).addScaledVector(sideR, 2.8).normalize();
+          me.pos = P(out.multiplyScalar(terrain.groundRadius(P(out)) + 0.1)); me.vel = { x: 0, y: 0, z: 0 };
+          showRover(); sound.place();
+        }
+      } else if (walk && pos.distanceTo(V(roverPos)) < ROVER.getInRange && !building && !beltMode) {
+        prompt = 'Rover · <b>E</b> get in';
+        if (input.hit('KeyE')) {
+          driving = true; hideRoverCollider();
+          me.pos = { ...roverPos }; me.heading = { ...roverHeading }; me.vel = { x: 0, y: 0, z: 0 };
+          rig.dist = Math.max(rig.dist, ROVER.camDist); sound.place(); ui.sarathi(VEHICLE_LINES.getIn, 7);
+        }
+      }
+    }
     const wasBelt = beltMode;
     const np = walk && !building && !beltMode ? nearestProp(pos) : null;
     if (np && (!near || np.dist < V(near.pos).distanceTo(pos))) {
@@ -1340,7 +1417,10 @@ export async function startGame(opts: GameOptions) {
         scanTimer += dt;
         ui.progress(Math.min(1, scanTimer / 0.9));
         prompt = `Scanning… ${codexById(t)!.title.split(':')[0]}`;
-        if (scanTimer >= 0.9) { scanTimer = 0; unlockCodex(t); }
+        if (scanTimer >= 0.9) {
+          scanTimer = 0; unlockCodex(t);
+          if (t === 'quantum_fragment' && !flags.fragmentScanned) { flags.fragmentScanned = true; ui.sarathi(VEHICLE_LINES.fragmentScanned, 12); advanceGoals(); save(); }
+        }
       }
     } else scanTimer = 0;
 
@@ -1615,6 +1695,9 @@ export async function startGame(opts: GameOptions) {
     }
 
     player.update(dt, pos, up, V(me.vel), heading, me.grounded, me.jetting, shared.uTime.value);
+    player.root.visible = !driving; player.tool.visible = !driving;
+    roverView.setLamp(driving && daylight(sunElevation(days, up)) < 0.5);
+    fragmentView.update(shared.uTime.value, !!flags.fragmentScanned);
     drone.update(dt, pos, up, heading, { visible: playing && rig.mode === 'follow', underground });
     touch?.update({
       mode: !playing || ui.paused ? 'hidden' : ui.packOpen || ui.buildOpen || ui.researchOpen || ui.codexOpen || ui.logOpen ? 'panel' : rig.mode === 'orbit' ? 'orbit' : 'play',
@@ -1689,6 +1772,7 @@ export async function startGame(opts: GameOptions) {
     },
     goalIndex: (i: number | string) => { goalIndex = typeof i === 'number' ? i : Math.max(0, CHAPTER1_GOALS.findIndex((g) => g.id === i)); ui.goals(goalsView()); },
     /** Mooladri (M4 slice 3), for playtests. */
+    rover: () => ({ built: !!flags.roverBuilt, driving, pos: roverPos ? { ...roverPos } : null, scanned: !!flags.fragmentScanned }),
     mooladri: () => ({
       point: P(moo.point), gate: P(moo.gatePoint), valley: P(moo.valleyPoint), plants: moo.plantPoints.map(P), rise, wakeT, settleT, gateT,
       roots: guardian.roots.length, planted: [...guardian.planted], drillsOnRoots: drillsOnRootsNow(), awake: !!flags.guardianAwake,

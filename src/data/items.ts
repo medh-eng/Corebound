@@ -6,7 +6,7 @@ export type ItemId =
   | 'hydrogen' | 'methane' | 'bloom'
   | 'electrolyzer' | 'battery' | 'solar_lotus' | 'smelter'
   | 'research_station' | 'auto_drill' | 'storage_silo' | 'power_pylon' | 'coal_burner' | 'silicon_furnace'
-  | 'bio_filter' | 'settling_pond' | 'sabatier_reactor';
+  | 'bio_filter' | 'settling_pond' | 'sabatier_reactor' | 'vehicle_bay';
 
 export interface ItemDef { id: ItemId; name: string; color: string; stack: number; placeable?: MachineId; note: string }
 
@@ -35,6 +35,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   bio_filter: { id: 'bio_filter', name: 'Bio-filter', color: '#5fd38a', stack: 3, placeable: 'bio_filter', note: 'Algae clean the air while it has power.' },
   settling_pond: { id: 'settling_pond', name: 'Settling pond', color: '#6fb6c9', stack: 3, placeable: 'settling_pond', note: 'Lets mud and grit sink out of dirty water. Cleans water and soil, needs no power.' },
   sabatier_reactor: { id: 'sabatier_reactor', name: 'Sabatier reactor', color: '#9fd16a', stack: 2, placeable: 'sabatier_reactor', note: 'Turns CO₂ from the air and hydrogen into methane fuel and water.' },
+  vehicle_bay: { id: 'vehicle_bay', name: 'Vehicle bay', color: '#d8c9a8', stack: 1, placeable: 'vehicle_bay', note: 'Assembles the rover from the parts you bring. Leave a clear approach.' },
 };
 
 /** Cubic metres of each material that make one item when mined. Soil gives nothing. */
@@ -66,11 +67,12 @@ export const RECIPES: Recipe[] = [
   { out: 'bio_filter', n: 1, needs: { iron_plate: 4, silica: 6, ice: 4 }, research: 'bio_filter' },
   { out: 'settling_pond', n: 1, needs: { silica: 12, iron_plate: 2 }, research: 'settling_pond' },
   { out: 'sabatier_reactor', n: 1, needs: { iron_plate: 8, silicon: 4 }, research: 'sabatier_reactor' },
+  { out: 'vehicle_bay', n: 1, needs: { iron_plate: 8, silicon: 4 } },
 ];
 
 export type MachineId = 'electrolyzer' | 'battery' | 'solar_lotus' | 'smelter'
   | 'research_station' | 'auto_drill' | 'storage_silo' | 'power_pylon' | 'coal_burner' | 'silicon_furnace'
-  | 'bio_filter' | 'settling_pond' | 'sabatier_reactor';
+  | 'bio_filter' | 'settling_pond' | 'sabatier_reactor' | 'vehicle_bay';
 
 /** What a machine does with its inputs. `o2` sends shelter oxygen instead of items;
  *  `fuel` means it burns its input to make power and needs no power itself. */
@@ -89,6 +91,7 @@ export interface MachineDef {
   drill?: { seconds: number }; // seconds per item over rich ground
   research?: boolean;
   pylon?: { range: number; link: number };
+  bay?: boolean;               // vehicle bay: assembles the rover (M4 slice 4)
   filter?: boolean;            // works whenever it has power (bio-filter), or always if it needs none
 }
 
@@ -123,6 +126,7 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     id: 'sabatier_reactor', name: 'Sabatier reactor', radius: 1.35, height: 2.1, powerKW: -1.5, note: 'Uses 1.5 kW. CO₂ + 4 H₂ → CH₄ + 2 H₂O: cleans the air and makes methane.',
     accepts: { hydrogen: 20 }, process: { needs: { hydrogen: 2 }, makes: { methane: 1 }, seconds: 10 }, outCap: 20,
   },
+  vehicle_bay: { id: 'vehicle_bay', name: 'Vehicle bay', radius: 2.4, height: 2.6, powerKW: 0, bay: true, note: 'Assembles the rover. Keep its front clear.' },
   power_pylon: { id: 'power_pylon', name: 'Power pylon', radius: 0.35, height: 4.2, powerKW: 0, note: 'Carries power 14 m; links to pylons up to 26 m away.', pylon: { range: 14, link: 26 } },
 };
 
