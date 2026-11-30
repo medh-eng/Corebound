@@ -13,7 +13,9 @@ export const AWAITING_VOICE = new Set(['goal_wake.mp3', 'goal_ice.mp3', 'goal_hu
   // M4 slice 3 (new lines; goal_done's words changed, so its old recording must not play with them):
   'goal_guardian_find.mp3', 'goal_seismic_scan.mp3', 'goal_move_drills.mp3', 'goal_bio_filters_valley.mp3', 'goal_replant_bloom.mp3', 'goal_valley_calm.mp3', 'goal_done.mp3',
   // M4 slice 4 (new lines, not recorded yet):
-  'goal_vehicle_bay.mp3', 'goal_rover.mp3', 'goal_fragment.mp3']);
+  'goal_vehicle_bay.mp3', 'goal_rover.mp3', 'goal_fragment.mp3',
+  // M4 slice 5 (new lines; goal_done's words changed again):
+  'goal_launch_pad.mp3', 'goal_starter_ship.mp3', 'goal_fuel.mp3', 'goal_lift_off.mp3']);
 
 /** Groups of lines in the Chapter 1 recording script (T-040) that are not recorded yet. When the
  *  Commander uploads a group's files, the Director removes it from this list and they play. */

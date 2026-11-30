@@ -321,3 +321,14 @@ body.touch #goals { top: 16px; bottom: auto; width: auto; min-width: 0; max-widt
 /* The wake-up's opening shot (M4): only SARATHI's words over the picture. */
 body.cinematic #vitals, body.cinematic #goals, body.cinematic #res, body.cinematic #gear, body.cinematic #help, body.cinematic #touch { opacity: 0; pointer-events: none; transition: opacity 0.8s; }
 #vitals, #goals, #res, #gear { transition: opacity 0.8s; }
+
+/* Lift-off fade and the "To be continued" card (M4 slice 5) */
+#fade { position: fixed; inset: 0; z-index: 24; background: #05040d; opacity: 0; pointer-events: none; }
+#endcard { position: fixed; inset: 0; z-index: 27; display: grid; place-items: center; padding: 16px; background: #05040d; }
+#endcard .card { box-sizing: border-box; width: min(520px, 100%); text-align: center; padding: 28px 34px; }
+#endcard h2 { margin: 0 0 16px; font-size: clamp(26px, 6vw, 38px); font-weight: 600; color: var(--amber); letter-spacing: 0.08em; }
+#endcard p { color: var(--ink-dim); line-height: 1.6; margin: 0 0 22px; }
+#endcard .btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+#endcard .card { max-height: 100%; overflow: auto; }
+#endcard img { display: block; width: 100%; max-width: 260px; max-height: 22vh; object-fit: contain; margin: 0 auto 16px; }
+@media (max-height: 460px) { #endcard .card { padding: 14px 20px; } #endcard p { margin-bottom: 12px; } #endcard h2 { margin-bottom: 8px; } }

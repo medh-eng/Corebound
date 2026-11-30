@@ -2,6 +2,7 @@
 import { assetUrl } from '../render/assets';
 import { sharedSound } from '../audio/sound';
 import { CREDITS } from '../data/credits';
+import { LAUNCH_TEXT } from '../data/launch';
 import { CODEX, type CodexKind } from '../data/codex';
 import { ITEMS, RECIPES, type ItemId, type Recipe } from '../data/items';
 import { RESEARCH, type ResearchNode } from '../data/research';
@@ -95,6 +96,12 @@ export class UI {
         <p>${CREDITS.title}</p><h2>${CREDITS.author}</h2>
         ${CREDITS.lines.map((line) => `<p>${line}</p>`).join('')}
         <button class="btn" id="credits-close">${CREDITS.close}</button>
+      </div></div>
+      <div id="fade"></div>
+      <div id="endcard" class="hidden" role="dialog" aria-modal="true" aria-label="${LAUNCH_TEXT.endTitle}"><div class="card">
+        <img alt="${CREDITS.logoAlt}" src="${assetUrl('ui/logo.webp')}">
+        <h2>${LAUNCH_TEXT.endTitle}</h2><p>${LAUNCH_TEXT.endBody}</p>
+        <div class="btns"><button class="btn" id="end-keep">${LAUNCH_TEXT.keep}</button><button class="btn small" id="end-credits">${LAUNCH_TEXT.credits}</button></div>
       </div></div>
       <div id="pack" class="hidden"><div class="card">
         <h2>Backpack</h2><div class="slots"></div><div class="note" id="pack-note">8 slots. Anything you need in bulk, you will automate later.</div>
@@ -359,6 +366,21 @@ export class UI {
   }
 
   hidePause() { $('#pause').classList.add('hidden'); }
+
+  /** Fades the whole picture to black (1) or back (0) over `seconds` (the lift-off). */
+  fade(to: number, seconds = 2) {
+    const f = $('#fade');
+    f.style.transition = `opacity ${seconds}s linear`;
+    f.style.opacity = String(to);
+  }
+
+  /** The "To be continued" card at the end of Chapter 1. */
+  showEnd(onKeep: () => void) {
+    $('#endcard').classList.remove('hidden');
+    ($('#end-keep') as HTMLButtonElement).onclick = () => { $('#endcard').classList.add('hidden'); onKeep(); };
+    ($('#end-credits') as HTMLButtonElement).onclick = () => ($('#title-credits') as HTMLButtonElement).click();
+  }
+  hideEnd() { $('#endcard').classList.add('hidden'); }
   get paused() { return !$('#pause').classList.contains('hidden'); }
 
   get packOpen() { return !$('#pack').classList.contains('hidden'); }

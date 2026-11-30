@@ -2,6 +2,10 @@
 
 *Updated by the Director (Claude) at the end of every session. Newest first. The Commander reads this to know where everything stands.*
 
+## 2026-11-30: M4 slice 5 (launch pad and lift-off)
+
+Launch pad (craftable), starter ship (20 iron plate + 10 silicon), fuel (12 hydrogen + 6 oxygen canisters), SARATHI launch checks (ship, fuel, Fragment scanned, rover clear of pad), lift-off cutscene, fade, and a To be continued card with Keep playing and Credits. Numbers in src/data/launch.ts are starting values. Tests 261 pass, build passes, scripts/playtest-launch.mjs passes. Not yet checked by the Commander on a real screen; the ship is built from code shapes, no model yet.
+
 ## 2026-11-30: M4 slice 4 (rover and Fragment); Unity paused
 
 **The Commander kept the web game.** Unity crashed his graphics driver twice (GeForce GT 610), so the Unity port is paused and slices 4–6 are built here.

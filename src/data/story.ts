@@ -1,7 +1,8 @@
 // The guided first hour on Jivagraha: goals in order, and what SARATHI says along the way.
-import { GUARDIAN_LINES } from './scenes';
+import { GUARDIAN_LINES, LIFTOFF_LINES } from './scenes';
 import { VALLEY_STEPS } from './valley';
 import { VEHICLE_LINES } from './vehicles';
+import { LAUNCH_TEXT } from './launch';
 
 export interface StoryGoal { id: string; text: string; sarathi: string }
 
@@ -40,7 +41,12 @@ export const CHAPTER1_GOALS: StoryGoal[] = [
   { id: 'vehicle_bay', text: 'Craft a vehicle bay (8 iron plates, 4 silicon) and place it with room around it (B)', sarathi: VEHICLE_LINES.bayPlaced },
   { id: 'rover', text: 'Bring the rover its parts and press E at the bay to assemble it', sarathi: 'The bay needs ten iron plates, six silicon and a battery. Bring them in your backpack and press E.' },
   { id: 'fragment', text: 'Drive the rover into the valley and scan the glowing Fragment (hold the right mouse button)', sarathi: VEHICLE_LINES.fragmentSeen },
-  { id: 'done', text: 'The Fragment points away from Jivagraha. Keep your shelter breathing; the launch pad comes next', sarathi: GUARDIAN_LINES.flora_bonus },
+  // M4 slice 5: the launch pad, the starter ship, fuel and the lift-off (launch.ts, LIFTOFF_LINES in scenes.ts).
+  { id: 'launch_pad', text: 'Craft a launch pad (14 iron plates, 6 silicon, 10 silica) and place it in a wide, clear spot (B)', sarathi: 'The Fragment points away from Jivagraha. We need a ship, and a ship needs a pad. Choose somewhere wide and clear.' },
+  { id: 'starter_ship', text: 'Bring 20 iron plates and 10 silicon to the pad and press E to assemble the starter ship', sarathi: LAUNCH_TEXT.padBuilt },
+  { id: 'fuel', text: 'Fuel the ship: press E at the pad with 12 hydrogen and 6 oxygen canisters in your backpack', sarathi: LAUNCH_TEXT.shipBuilt },
+  { id: 'lift_off', text: 'Pass the launch checks and press E at the pad to lift off', sarathi: LIFTOFF_LINES.ship_ready },
+  { id: 'done', text: 'Chapter 1 is complete. Jivagraha is yours to keep growing; Taptashila waits', sarathi: LIFTOFF_LINES.next_world },
 ];
 
 export const SARATHI_EVENTS = {

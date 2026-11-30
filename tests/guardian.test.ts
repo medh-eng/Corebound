@@ -81,7 +81,7 @@ describe('Calming steps', () => {
 describe('Slice 3 goals and text', () => {
   const at = (id: string) => CHAPTER1_GOALS.findIndex((g) => g.id === id);
   it('run in the order of the scenes', () => {
-    const order = ['memory_logs', 'harmony_look', 'guardian_find', 'seismic_scan', 'move_drills', 'bio_filters_valley', 'replant_bloom', 'valley_calm', 'vehicle_bay', 'rover', 'fragment', 'done'];
+    const order = ['memory_logs', 'harmony_look', 'guardian_find', 'seismic_scan', 'move_drills', 'bio_filters_valley', 'replant_bloom', 'valley_calm', 'vehicle_bay', 'rover', 'fragment', 'launch_pad', 'starter_ship', 'fuel', 'lift_off', 'done'];
     order.forEach((id, i) => { expect(at(id)).toBeGreaterThanOrEqual(0); if (i) expect(at(id)).toBe(at(order[i - 1]) + 1); });
   });
   it('belong to the right Chapter 1 milestones', () => {

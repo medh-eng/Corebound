@@ -3,7 +3,10 @@ import { CHAPTER1_LOGS } from './data/logs';
 import * as THREE from 'three';
 import { JIVAGRAHA } from './data/worlds';
 import { START_BASE, CRASH_SITE, OPENING, STORY_PROPS } from './data/base';
-import { INTRO_LINES, GUARDIAN_LINES } from './data/scenes';
+import { INTRO_LINES, GUARDIAN_LINES, LIFTOFF_LINES } from './data/scenes';
+import { FUEL, SHIP_COST, LAUNCH, LAUNCH_TEXT } from './data/launch';
+import { missing, loadInto, isFull, launchChecks, allClear, climb } from './systems/launch';
+import { buildStarterShip } from './render/ship';
 import { MOOLADRI, VALLEY_PROMPTS, STEP_DONE_LINE } from './data/valley';
 import { buildMooladri } from './render/mooladri';
 import { ROVER, FRAGMENT, VEHICLE_LINES, ROVER_COST } from './data/vehicles';
@@ -96,6 +99,7 @@ interface SaveData {
   codex?: string[];
   guardian?: GuardianSave;   // M4 slice 3: Mooladri's roots and the planted bloom spores
   rover?: { pos: V3; heading: V3 };   // M4 slice 4: where the rover is parked
+  fuel?: Record<string, number>;      // M4 slice 5: fuel loaded into the starter ship
 }
 
 const V = (v: V3) => new THREE.Vector3(v.x, v.y, v.z);
@@ -257,6 +261,33 @@ export async function startGame(opts: GameOptions) {
     if (!roverCollider && !driving) { roverCollider = { pos: { ...roverPos }, radius: ROVER.parkRadius }; colliders.push(roverCollider); }
   };
   const hideRoverCollider = () => { if (roverCollider) { const i = colliders.indexOf(roverCollider); if (i >= 0) colliders.splice(i, 1); roverCollider = null; } };
+  // ── The launch pad, the starter ship and the lift-off (M4 slice 5) ──
+  let fuelLoaded: Record<string, number> = {};
+  let liftT = -1;                       // seconds since ignition; -1 = not launching, -2 = showing the end card
+  const liftSaid = new Set<string>();
+  let fadedOut = false;
+  const shipView = buildStarterShip();
+  shipView.root.visible = false;
+  scene.add(shipView.root);
+  const liftUp = new THREE.Vector3(), liftSide = new THREE.Vector3(), liftBase = new THREE.Vector3();
+  const padMachine = () => base.machines.find((m) => m.id === 'launch_pad') ?? null;
+  /** Stands the ship on the pad once it is assembled (until it has flown). */
+  const syncShip = () => {
+    const pad = padMachine();
+    const show = !!pad && !!flags.shipBuilt && !flags.launched && liftT === -1;
+    if (liftT === -1) shipView.root.visible = show;
+    if (show && pad) {
+      const u = V(pad.pos).normalize();
+      shipView.root.position.copy(V(pad.pos)).addScaledVector(u, 0.45);
+      shipView.root.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), u);
+      shipView.setFlame(0, 0);
+    }
+  };
+  const checksNow = () => {
+    const pad = padMachine();
+    return launchChecks({ shipBuilt: !!flags.shipBuilt, fuelFull: isFull(FUEL, fuelLoaded), fragmentScanned: !!flags.fragmentScanned,
+      roverDistance: pad && roverPos ? V(roverPos).distanceTo(V(pad.pos)) : null });
+  };
   const gateColliders = moo.gateColliders.slice();
   colliders.push(...gateColliders);
 
@@ -522,7 +553,7 @@ export async function startGame(opts: GameOptions) {
     const data: SaveData = {
       v: 1, days, me: { pos: { ...me.pos }, heading: { ...me.heading } }, pack: pack.toJSON(), base,
       digs: voxels.digs, ore: ore.amounts(), goal: goalIndex, goalId: CHAPTER1_GOALS[goalIndex].id, mined, crafted, flags, codex: codexKnown,
-      guardian: guardian, rover: roverPos ? { pos: { ...roverPos }, heading: { ...roverHeading } } : undefined,
+      guardian: guardian, rover: roverPos ? { pos: { ...roverPos }, heading: { ...roverHeading } } : undefined, fuel: { ...fuelLoaded },
     };
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch { /* storage full or blocked */ }
   };
@@ -543,6 +574,7 @@ export async function startGame(opts: GameOptions) {
     Object.assign(mined, d.mined); Object.assign(crafted, d.crafted); Object.assign(flags, d.flags);
     codexKnown.splice(0, codexKnown.length, ...(d.codex ?? []));
     guardian = d.guardian ?? { roots: [], planted: [] };
+    fuelLoaded = { ...(d.fuel ?? {}) };
     if (flags.roverBuilt && d.rover) { roverPos = d.rover.pos; roverHeading = d.rover.heading; showRover(); }
     for (const m of base.machines) addMachineView(m, m.yaw ?? 0);
     refreshFactory();
@@ -582,6 +614,10 @@ export async function startGame(opts: GameOptions) {
       case 'vehicle_bay': return base.machines.some((m) => m.id === 'vehicle_bay');
       case 'rover': return !!flags.roverBuilt;
       case 'fragment': return !!flags.fragmentScanned;
+      case 'launch_pad': return base.machines.some((m) => m.id === 'launch_pad');
+      case 'starter_ship': return !!flags.shipBuilt;
+      case 'fuel': return isFull(FUEL, fuelLoaded);
+      case 'lift_off': return !!flags.launched;
       case 'auto_plates': return base.machines.filter((m) => m.id === 'smelter' && (m.fedByBelt ?? 0) > 0).reduce((s, m) => s + (m.made ?? 0), 0) >= 5;
       default: return false;
     }
@@ -769,6 +805,53 @@ export async function startGame(opts: GameOptions) {
   let digTimer = 0, oreTimer = 0, goalTimer = 0, saveTimer = 20;
   let cullTimer = 0;
   let wasNight = false, lowWarned = false, resTimer = 0, lampOn = false, researchTimer = 0, itemCodexTimer = 1;
+
+  // ── The lift-off (M4 slice 5): countdown, the climb, the fade, the end card ──
+  const startLiftoff = (pad: PlacedMachine) => {
+    liftT = 0; fadedOut = false; liftSaid.clear();
+    liftUp.copy(V(pad.pos)).normalize();
+    liftSide.crossVectors(liftUp, V(me.heading)).normalize();
+    if (liftSide.lengthSq() < 0.1) liftSide.crossVectors(liftUp, new THREE.Vector3(0, 1, 0)).normalize();
+    liftBase.copy(V(pad.pos)).addScaledVector(liftUp, 0.45);
+    document.body.classList.add('cinematic');
+    ui.sarathi(LIFTOFF_LINES.ship_ready, 7);
+    sound.goal(); sound.loop('ship_thrust_loop', true, 0.9, 0.8);
+  };
+  const tickLiftoff = (dt: number) => {
+    if (liftT < 0) return;
+    liftT += dt;
+    const R = terrain.radius;
+    const time = shared.uTime.value;
+    if (liftT < LAUNCH.countdown) {
+      const k = liftT / LAUNCH.countdown;
+      shipView.setFlame(0.15 + 0.35 * k, time);
+      shipView.root.position.copy(liftBase).addScaledVector(liftSide, Math.sin(time * 61) * 0.02 * k).addScaledVector(liftUp, 0.0);
+      rig.shot(liftBase.clone().addScaledVector(liftSide, 16).addScaledVector(liftUp, 4.5), liftBase.clone().addScaledVector(liftUp, 3.5), liftUp);
+      return;
+    }
+    const tt = liftT - LAUNCH.countdown;
+    for (const [id, at] of Object.entries(LAUNCH.lines)) if (id !== 'ship_ready' && tt >= at && !liftSaid.has(id)) { liftSaid.add(id); ui.sarathi(LIFTOFF_LINES[id], 7); }
+    const alt = climb(tt, R);
+    const shipPos = liftBase.clone().addScaledVector(liftUp, alt);
+    shipView.root.position.copy(shipPos);
+    shipView.setFlame(1, time);
+    const pull = THREE.MathUtils.clamp(alt / (2 * R), 0, 1);
+    const d = THREE.MathUtils.lerp(16, R * 1.8, pull * pull);
+    const camPos = shipPos.clone().addScaledVector(liftSide, d).addScaledVector(liftUp, 4.5 + d * 0.15);
+    const look = shipPos.clone().addScaledVector(liftUp, 3.5).lerp(new THREE.Vector3(0, 0, 0), pull * 0.5);
+    rig.shot(camPos, look, liftUp);
+    if (!fadedOut && tt >= LAUNCH.burn - LAUNCH.fadeSeconds) { fadedOut = true; ui.fade(1, LAUNCH.fadeSeconds); }
+    if (tt >= LAUNCH.burn + 0.5) {
+      liftT = -2;
+      shipView.root.visible = false; shipView.setFlame(0, 0);
+      sound.loop('ship_thrust_loop', false);
+      flags.launched = true; advanceGoals(); save();
+      ui.showEnd(() => {
+        ui.fade(0, 1.4); document.body.classList.remove('cinematic'); rig.shot(null, undefined, undefined, 2.4);
+        liftT = -1; syncShip(); ui.sarathi(LIFTOFF_LINES.cliffhanger, 9);
+      });
+    }
+  };
 
   // ── The wake-up (M4 slice 1) ──────────────────────────
   // A new game opens on the crash site: the cryo-pod hisses open, SARATHI talks you awake, and the
@@ -1045,6 +1128,14 @@ export async function startGame(opts: GameOptions) {
     const d = MACHINES[m.id];
     const x = ` · ${machineAction('pickup')}`;
     if (m.fault) return `${d.name} · <b>needs attention</b> · <b>E</b> fix it${x}`;
+    if (d.pad) {
+      const nm = (p: Record<string, number | undefined>) => Object.entries(p).map(([id, n]) => `${n} ${ITEMS[id as ItemId].name.toLowerCase()}`).join(' + ');
+      if (flags.launched) return `Launch pad · the ship has gone${x}`;
+      if (!flags.shipBuilt) { const miss = missing(SHIP_COST, (id) => pack.count(id)); return Object.keys(miss).length ? `Launch pad · the starter ship needs ${nm(SHIP_COST)}${x}` : `Launch pad · <b>E</b> assemble the starter ship`; }
+      if (!isFull(FUEL, fuelLoaded)) return `Launch pad · fuel: hydrogen ${fuelLoaded.hydrogen ?? 0}/${FUEL.hydrogen}, oxygen ${fuelLoaded.o2_canister ?? 0}/${FUEL.o2_canister} · <b>E</b> load fuel`;
+      const cs = checksNow();
+      return allClear(cs) ? 'Launch pad · all checks passed · <b>E</b> LIFT OFF' : `Launch pad · ${cs.filter((c) => !c.ok).map((c) => c.fix ?? c.label).join(' · ')}`;
+    }
     if (d.bay) {
       if (flags.roverBuilt) return `Vehicle bay · the rover is parked beside it${x}`;
       const miss = missingParts((id) => pack.count(id));
@@ -1064,6 +1155,30 @@ export async function startGame(opts: GameOptions) {
   const useMachine = (m: PlacedMachine) => {
     const d = MACHINES[m.id];
     if (m.fault) { m.fault = false; sound.place(); ui.pickup(`Fixed the ${d.name.toLowerCase()}`, '#5cffd6'); return; }
+    if (d.pad) {
+      if (flags.launched || liftT !== -1) return;
+      if (!flags.shipBuilt) {
+        const miss = missing(SHIP_COST, (id) => pack.count(id));
+        if (Object.keys(miss).length) { ui.toast('Ship parts needed: ' + Object.entries(miss).map(([id, n]) => `${n} more ${ITEMS[id as ItemId].name.toLowerCase()}`).join(', ')); return; }
+        for (const [id, n] of Object.entries(SHIP_COST) as [ItemId, number][]) pack.remove(id, n);
+        flags.shipBuilt = true; syncShip(); sound.place(); sound.goal(); ui.sarathi(LAUNCH_TEXT.shipBuilt, 10); advanceGoals(); save();
+        return;
+      }
+      if (!isFull(FUEL, fuelLoaded)) {
+        const took = loadInto(FUEL, fuelLoaded, (id) => pack.count(id));
+        const n = Object.values(took).reduce((a, b) => a + (b ?? 0), 0);
+        if (!n) { ui.toast('You have no hydrogen or oxygen canisters to load'); return; }
+        for (const [id, k] of Object.entries(took) as [ItemId, number][]) pack.remove(id, k);
+        sound.place(); ui.pickup(`Fuel loaded: hydrogen ${fuelLoaded.hydrogen ?? 0}/${FUEL.hydrogen}, oxygen ${fuelLoaded.o2_canister ?? 0}/${FUEL.o2_canister}`, '#e6f0ff');
+        if (isFull(FUEL, fuelLoaded)) { ui.sarathi(LIFTOFF_LINES.launch_check, 9); sound.goal(); }
+        advanceGoals(); save();
+        return;
+      }
+      const cs = checksNow();
+      if (!allClear(cs)) { ui.toast(cs.filter((c) => !c.ok).map((c) => c.fix ?? c.label).join(' · ')); return; }
+      startLiftoff(m);
+      return;
+    }
     if (d.bay) {
       if (flags.roverBuilt) { ui.toast('The rover is parked beside the bay'); return; }
       const miss = missingParts((id) => pack.count(id));
@@ -1094,6 +1209,7 @@ export async function startGame(opts: GameOptions) {
     }
   };
   const pickUpMachine = (m: PlacedMachine) => {
+    if (m.id === 'launch_pad' && (flags.shipBuilt || liftT !== -1)) { ui.toast('The starter ship is on the pad'); return; }
     const item = m.id as ItemId;
     if (pack.add(item, 1) > 0) { ui.toast('Backpack full'); return; }
     const back = removeMachine(m);
@@ -1202,7 +1318,7 @@ export async function startGame(opts: GameOptions) {
     if (input.hit('KeyH')) ui.toggleHelp();
     if (input.wheel && !building) rig.dist = THREE.MathUtils.clamp(rig.dist + input.wheel * 0.8, 3.5, 14);
 
-    const active = playing && !ui.paused && !ui.packOpen && !ui.buildOpen && !ui.researchOpen && !ui.codexOpen && !ui.logOpen && (input.locked || input.touch || opts.shot) && !rig.transitioning && !openingLocked();
+    const active = playing && !ui.paused && !ui.packOpen && !ui.buildOpen && !ui.researchOpen && !ui.codexOpen && !ui.logOpen && (input.locked || input.touch || opts.shot) && !rig.transitioning && !openingLocked() && liftT === -1;
     if (active && input.hit('KeyM')) rig.setMode(rig.mode === 'follow' ? 'orbit' : 'follow', 1.4);
     const look = input.sensitivity;
     let yaw = 0;
@@ -1245,6 +1361,7 @@ export async function startGame(opts: GameOptions) {
     const atModule = pos.distanceTo(podPoint) < CRASH_SITE.airRadius || pos.distanceTo(modulePoint) < CRASH_SITE.escapeModule.radius + 1.2;
     if (playing && !flags.reachedShelter && pos.distanceTo(domePoint) < OPENING.shelterReach) { flags.reachedShelter = true; advanceGoals(); }
     if (playing && !ui.paused) tickGuardian(dt, pos, shared.uTime.value);
+    if (playing && !ui.paused) { syncShip(); tickLiftoff(dt); }
     if (playing && !ui.paused) { tickOpening(dt); tickStuck(dt, opening >= 0 || ui.packOpen || ui.buildOpen || ui.researchOpen || ui.codexOpen || ui.logOpen || rig.mode !== 'follow'); }
     let prompt: string | null = null;
     // The rover (M4 slice 4): E to get in or out; A and D steer while driving.
@@ -1695,7 +1812,7 @@ export async function startGame(opts: GameOptions) {
     }
 
     player.update(dt, pos, up, V(me.vel), heading, me.grounded, me.jetting, shared.uTime.value);
-    player.root.visible = !driving; player.tool.visible = !driving;
+    player.root.visible = !driving && liftT === -1; player.tool.visible = !driving && liftT === -1;
     roverView.setLamp(driving && daylight(sunElevation(days, up)) < 0.5);
     fragmentView.update(shared.uTime.value, !!flags.fragmentScanned);
     drone.update(dt, pos, up, heading, { visible: playing && rig.mode === 'follow', underground });
@@ -1772,6 +1889,8 @@ export async function startGame(opts: GameOptions) {
     },
     goalIndex: (i: number | string) => { goalIndex = typeof i === 'number' ? i : Math.max(0, CHAPTER1_GOALS.findIndex((g) => g.id === i)); ui.goals(goalsView()); },
     /** Mooladri (M4 slice 3), for playtests. */
+    launch: () => ({ shipBuilt: !!flags.shipBuilt, fuel: { ...fuelLoaded }, launched: !!flags.launched, liftT, checks: checksNow() }),
+    liftoffAt: (s: number) => { if (liftT >= 0) liftT = s; },
     rover: () => ({ built: !!flags.roverBuilt, driving, pos: roverPos ? { ...roverPos } : null, scanned: !!flags.fragmentScanned }),
     mooladri: () => ({
       point: P(moo.point), gate: P(moo.gatePoint), valley: P(moo.valleyPoint), plants: moo.plantPoints.map(P), rise, wakeT, settleT, gateT,
