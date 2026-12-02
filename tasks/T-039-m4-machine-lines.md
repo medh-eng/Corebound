@@ -1,7 +1,7 @@
 # T-039: SARATHI lines for the Chapter 1 machines, research and vehicles
 
 - **Assigned to:** ChatGPT (chat)
-- **Status:** todo
+- **Status:** review
 - **Priority:** P2
 - **Deliver to:** `team-inbox/writing/T-039-m4-machine-lines.md`
 
