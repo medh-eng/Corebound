@@ -1,7 +1,7 @@
 # T-038: A Graphics setting (Phone / Low / High)
 
 - **Assigned to:** ChatGPT (Codex)
-- **Status:** review
+- **Status:** done (merged by the Director, 2026-12-03)
 - **Priority:** P2 (phone track P2)
 - **Deliver to:** pull request from branch `chatgpt/T-038-graphics-setting`
 

@@ -335,3 +335,30 @@ body.cinematic #vitals, body.cinematic #goals, body.cinematic #res, body.cinemat
 #endcard .card { max-height: 100%; overflow: auto; }
 #endcard img { display: block; width: 100%; max-width: 260px; max-height: 22vh; object-fit: contain; margin: 0 auto 16px; }
 @media (max-height: 460px) { #endcard .card { padding: 14px 20px; } #endcard p { margin-bottom: 12px; } #endcard h2 { margin-bottom: 8px; } }
+
+/* Photo mode (M4 slice 6): a clean screen with a small bar at the bottom. */
+body.photo-mode #hud, body.photo-mode #touch, body.photo-mode #rotate { display: none !important; }
+body.photo-mode canvas { touch-action: none; cursor: grab; }
+#photo-bar { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 26; box-sizing: border-box; width: max-content; max-width: calc(100vw - 16px); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; padding: 10px 16px; background: var(--panel); border: 1px solid var(--edge); border-radius: 14px; font-size: 14px; }
+#photo-bar label { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+#photo-bar input[type="range"] { accent-color: #d08a55; }
+#photo-bar input[type="checkbox"] { width: 18px; height: 18px; accent-color: #d08a55; }
+#photo-bar .note { flex-basis: 100%; text-align: center; font-size: 11px; color: var(--ink-dim); }
+body.touch #photo-bar .btn, body.touch #photo-bar label { min-height: 44px; }
+#photo-flash { position: fixed; inset: 0; z-index: 27; background: #fff; opacity: 0; pointer-events: none; }
+#photo-flash.go { animation: photo-flash 120ms ease-out; }
+@keyframes photo-flash { from { opacity: 0.85; } to { opacity: 0; } }
+#title .difficulty { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; font-size: 13px; }
+#title .difficulty select { background: rgba(20,16,40,.8); color: #f3e9dc; border: 1px solid rgba(255,190,120,.35); border-radius: 8px; padding: 6px 10px; font: inherit; }
+#title .difficulty .note { flex-basis: 100%; margin-top: 0; }
+#pause .slider-note { margin: -2px 0 8px; font-size: 12px; text-align: left; color: var(--ink-dim); }
+/* Short screens (phones held sideways): keep the title's logo, buttons and difficulty apart. */
+@media (max-height: 460px) {
+  #title { padding: 3vh 16px 2vh; }
+  #title img { width: min(760px, 88vw, 120vh); }
+  #title .tag { margin-top: 2px; font-size: 11px; }
+  #title .bottom .btn { padding-top: 10px; padding-bottom: 10px; }
+  #title .difficulty { margin-top: 8px; font-size: 12px; }
+  #title .difficulty .note { flex-basis: auto; }
+  #title .bottom > .note { display: none; }
+}

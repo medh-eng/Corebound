@@ -59,7 +59,7 @@ const v = (await g('mooladri')).valley;
 await g('teleportTo', v.x, v.y, v.z, 7); await frames(4);
 await page.mouse.down({ button: 'right' }); await frames(70); await page.mouse.up({ button: 'right' }); await frames(3);
 check((await g('rover')).scanned, 'holding Scan on the Fragment scans it');
-check((await goal()) === 'done', `the goal moves on (${await goal()})`);
+check((await goal()) === 'launch_pad', `the goal moves on (${await goal()})`);
 check((await g('codex')).includes('quantum_fragment'), 'the Fragment joins the Codex');
 await page.screenshot({ path: '.shots/fragment.png' });
 

@@ -2,6 +2,21 @@
 
 *Updated by the Director (Claude) at the end of every session. Newest first. The Commander reads this to know where everything stands.*
 
+## 2026-12-03: M4 slice 6 (difficulty, photo mode, graphics setting, pacing check)
+
+Built and saved on this PC; **not yet pushed to GitHub**, so the web link still shows slice 5.
+
+- **Difficulty** (Calm / Standard / Engineer), the Commander's choices, table in GDD §16. Picked on the title screen for a new game; changeable in the pause menu. Older saves are Standard.
+- **Photo mode:** P, D-pad down or pause menu → Photo mode. The world holds still; drag to turn, wheel or pinch to zoom, exposure slider, hide the Custodian, Take picture (saves a PNG to Downloads). Built by the Director (T-041).
+- **Graphics setting** (T-038, ChatGPT) merged: pause menu → Graphics (Phone / Low / High), applies after Restart now. Suggested for the GT 610: **Phone**.
+- **Writing:** T-044 polish in the game; from T-039 only the Sabatier reactor placement line (text only until recorded). The rest of T-039 is not wired.
+- **Credits:** checked against GDD §16; unchanged.
+- **First-hour pacing (read from the numbers, not from real players):** one fix: a night already under way when "Survive your first night" appears now counts (before, you could wait a whole extra day). Still to judge: that goal holds the goal panel until sunrise (up to about 6 minutes) with nothing else suggested; and after the Fragment, the pad and ship need 34 iron plates and 16 silicon (about 4.5 minutes of one smelter plus gathering). No other numbers changed.
+- **Checks:** 273 tests, build, and playtests slice6 (new), launch, rover, mooladri, wake, touch, rotate and story all pass, drawn in software so the graphics card is not used. Phone preset draw cost near the base: 361 draw calls, about 660,000 triangles. Real frame rate not measured.
+- **Playtest upkeep:** rover and mooladri scripts had out-of-date expectations (goals added by slices 4 and 5); all scripts now accept CHROME for Windows.
+- **Left in M4:** store pages (T-025 text needs the Commander's yes) and the hook test with five first-time players.
+- **Not merged:** branch `support-email` (adds publisher and support email to the README); waits for the Commander.
+
 ## 2026-11-30: M4 slice 5 (launch pad and lift-off)
 
 Launch pad (craftable), starter ship (20 iron plate + 10 silicon), fuel (12 hydrogen + 6 oxygen canisters), SARATHI launch checks (ship, fuel, Fragment scanned, rover clear of pad), lift-off cutscene, fade, and a To be continued card with Keep playing and Credits. Numbers in src/data/launch.ts are starting values. Tests 261 pass, build passes, scripts/playtest-launch.mjs passes. Not yet checked by the Commander on a real screen; the ship is built from code shapes, no model yet.

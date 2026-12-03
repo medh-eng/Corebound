@@ -16,6 +16,10 @@ const T = (text: string) => forTouch(text, document.body.classList.contains('tou
 /** Pictures behind the loading screen (the Commander's art), one chosen at random. */
 const LOADING_ART = ['key_art', 'crash_site', 'system_overview'];
 import type { StoryLog } from '../data/logs';
+import { DIFFICULTY, DIFFICULTY_IDS, DIFFICULTY_LABEL, asDifficulty, type DifficultyId } from '../data/difficulty';
+import { PHOTO_TEXT } from '../data/photo';
+
+const difficultyOptions = DIFFICULTY_IDS.map((id) => `<option value="${id}">${DIFFICULTY[id].name}</option>`).join('');
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
@@ -38,6 +42,7 @@ export function readQuality(url: string | null, touch: boolean): GraphicsQuality
 const KEYS: [string, string][] = [
   ['W A S D', 'Walk'],
   ['Mouse', 'Look around'],
+  ['P', 'Photo mode'],
   ['Left mouse (hold)', 'Mining laser'],
   ['Shift', 'Run'],
   ['Space', 'Jump · hold in the air for jetpack'],
@@ -91,13 +96,16 @@ export class UI {
       <div id="title" class="hidden">
         <div class="top"><img alt="Corebound" src="${assetUrl('ui/logo.webp')}"><div class="tag">Build · Automate · Survive · Preserve</div></div>
         <div class="bottom"><div class="btns"><button class="btn" id="continue">Continue</button><button class="btn" id="begin">New game</button><button class="btn" id="title-credits">${CREDITS.button}</button></div>
+        <div class="difficulty"><label for="title-difficulty">${DIFFICULTY_LABEL}</label><select id="title-difficulty" aria-describedby="title-difficulty-note">${difficultyOptions}</select><div class="note" id="title-difficulty-note"></div></div>
         <div class="note">Chapter 1 · Jivagraha · dig, build and breathe on a living world</div></div>
       </div>
       <div id="pause" class="hidden"><div class="card">
         <h2>Paused</h2>
-        <div class="menu-btns"><button class="btn" id="resume">Resume</button><button class="btn small" id="save">Save game</button><button class="btn small" id="load">Load last save</button><button class="btn small" id="home">Main menu</button><button class="btn small" id="pause-credits">${CREDITS.button}</button></div>
+        <div class="menu-btns"><button class="btn" id="resume">Resume</button><button class="btn small" id="save">Save game</button><button class="btn small" id="load">Load last save</button><button class="btn small" id="photo">${PHOTO_TEXT.title}</button><button class="btn small" id="home">Main menu</button><button class="btn small" id="pause-credits">${CREDITS.button}</button></div>
         <div id="saved-note" class="note"></div>
         <h3>Settings</h3>
+        <label class="slider"><span>${DIFFICULTY_LABEL}</span><select id="difficulty" aria-describedby="difficulty-note">${difficultyOptions}</select></label>
+        <div class="slider-note" id="difficulty-note"></div>
         <label class="slider"><span>Music</span><input type="range" id="vol-music" min="0" max="1" step="0.05"></label>
         <label class="slider"><span>Sound effects</span><input type="range" id="vol-sfx" min="0" max="1" step="0.05"></label>
         <label class="slider"><span>SARATHI's voice</span><input type="range" id="vol-voice" min="0" max="1" step="0.05"></label>
@@ -343,12 +351,17 @@ export class UI {
     $('#loading').classList.add('hidden');
   }
 
-  showTitle(hasSave: boolean, onNew: () => void, onContinue: () => void) {
+  showTitle(hasSave: boolean, onNew: (difficulty: DifficultyId) => void, onContinue: () => void) {
+    const level = $('#title-difficulty') as HTMLSelectElement;
+    const describe = () => { $('#title-difficulty-note').textContent = `${hasSave ? 'For a new game. ' : ''}${DIFFICULTY[asDifficulty(level.value)].note}`; };
+    level.value = 'standard';
+    level.onchange = describe;
+    describe();
     $('#title').classList.remove('hidden');
     const c = $('#continue') as HTMLButtonElement;
     c.classList.toggle('hidden', !hasSave);
     c.onclick = () => { this.hideTitle(); onContinue(); };
-    ($('#begin') as HTMLButtonElement).onclick = () => { this.hideTitle(); onNew(); };
+    ($('#begin') as HTMLButtonElement).onclick = () => { this.hideTitle(); onNew(asDifficulty(level.value)); };
     (hasSave ? c : ($('#begin') as HTMLButtonElement)).focus();
   }
   hideTitle() { $('#title').classList.add('hidden'); }
@@ -356,9 +369,10 @@ export class UI {
   /** Hooks for the pause menu. */
   menu: {
     save: () => string; load: () => void; home: () => void;
+    difficulty: () => DifficultyId; setDifficulty: (id: DifficultyId) => void; photo: () => void;
     settings: () => { music: number; sfx: number; master: number; voice: number; sens: number; shadows: number };
     change: (k: 'music' | 'sfx' | 'master' | 'voice' | 'sens' | 'shadows', v: number) => void;
-  } = { save: () => '', load: () => {}, home: () => {}, settings: () => ({ music: 0.5, sfx: 0.8, master: 0.8, voice: 0.9, sens: 0.0022, shadows: 2 }), change: () => {} };
+  } = { difficulty: () => 'standard', setDifficulty: () => {}, photo: () => {}, save: () => '', load: () => {}, home: () => {}, settings: () => ({ music: 0.5, sfx: 0.8, master: 0.8, voice: 0.9, sens: 0.0022, shadows: 2 }), change: () => {} };
 
   showPause(onResume: () => void) {
     this.renderControls();
@@ -367,6 +381,12 @@ export class UI {
     ($('#save') as HTMLButtonElement).onclick = () => { $('#saved-note').textContent = this.menu.save(); };
     ($('#load') as HTMLButtonElement).onclick = () => this.menu.load();
     ($('#home') as HTMLButtonElement).onclick = () => this.menu.home();
+    ($('#photo') as HTMLButtonElement).onclick = () => this.menu.photo();
+    const level = $('#difficulty') as HTMLSelectElement;
+    const describe = () => { $('#difficulty-note').textContent = DIFFICULTY[asDifficulty(level.value)].note; };
+    level.value = this.menu.difficulty();
+    level.onchange = () => { this.menu.setDifficulty(asDifficulty(level.value)); describe(); };
+    describe();
     const sh = $('#shadows') as HTMLSelectElement;
     sh.value = String(this.menu.settings().shadows);
     sh.onchange = () => this.menu.change('shadows', Number(sh.value));

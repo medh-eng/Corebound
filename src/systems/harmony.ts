@@ -25,13 +25,14 @@ export function floraHealth(value: number): number {
 const DIRTY_HEAT: MachineId[] = ['smelter', 'silicon_furnace', 'coal_burner'];
 
 /** Advances the stocks by `dt` seconds of play, given which machines worked this tick. */
-export function tickHarmony(h: HarmonyState, working: MachineId[], dt: number, fx: { clean?: boolean; filter2?: boolean; flora2?: boolean } = {}) {
+export function tickHarmony(h: HarmonyState, working: MachineId[], dt: number, fx: { clean?: boolean; filter2?: boolean; flora2?: boolean; pollution?: number } = {}) {
   const minutes = dt / 60;
   for (const id of working) {
     const e = HARMONY.emit[id];
     if (!e) continue;
     for (const k of Object.keys(e) as Stock[]) {
       let v = e[k] ?? 0;
+      if (v > 0) v *= fx.pollution ?? 1;
       if (v > 0 && fx.clean && DIRTY_HEAT.includes(id)) v *= 0.5;
       if (v < 0 && fx.filter2 && id === 'bio_filter') v *= 2;
       h[k] += v * minutes;

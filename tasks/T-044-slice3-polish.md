@@ -1,7 +1,7 @@
 # T-044: Polish of the Director's slice 3 lines (Mooladri)
 
 - **Assigned to:** ChatGPT (chat)
-- **Status:** review
+- **Status:** done (merged into src/data, 2026-12-03)
 - **Priority:** P2
 - **Deliver to:** `team-inbox/writing/T-044-slice3-polish.md`
 

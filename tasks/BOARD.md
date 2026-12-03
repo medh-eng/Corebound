@@ -38,13 +38,13 @@ Updated by the Director. Status: **todo** → **doing** → **review** → **don
 | [T-035](T-035-voice-listening-review.md) | Listen to the 57 recordings; list any to redo | Sarvam AI + Commander | P2 | done ✓ (PR #32; redo `goal_breathe.mp3` as "Electrolisis") |
 | [T-036](T-036-names-and-review-new-models.md) | Names for the grazer, burrower and bird; review of the 11 new models | Sarvam AI | P2 | done ✓ (PR #36, 2 Nov; Mridugami, Bilavasa, Divachari in the Codex; projector, launch pad and fragment need trim fixes) |
 | [T-037](T-037-creature-lines.md) | SARATHI lines and a bird Codex entry for the creatures | ChatGPT (chat) | P2 | done ✓ (PR #35, 2 Nov; SARATHI's six creature remarks in the game; bird Codex entry, birds now scannable) |
-| [T-038](T-038-graphics-setting.md) | A Graphics setting (Phone / Low / High) | ChatGPT (Codex) | P2 | todo (new) |
-| [T-039](T-039-m4-machine-lines.md) | SARATHI lines for the M4 machines, research and vehicles | ChatGPT (chat) | P2 | todo (new) |
+| [T-038](T-038-graphics-setting.md) | A Graphics setting (Phone / Low / High) | ChatGPT (Codex) | P2 | done ✓ (merged 3 Dec; pause menu → Graphics) |
+| [T-039](T-039-m4-machine-lines.md) | SARATHI lines for the M4 machines, research and vehicles | ChatGPT (chat) | P2 | done ✓ (PR #43; Sabatier line in the game, the rest kept for later wiring) |
 | [T-040](T-040-voice-script-ch1.md) | Voice script for Chapter 1: respellings for SARATHI's new lines | Sarvam AI | P2 | done ✓ (PR #37, 2 Nov; 56 files; prefixes wired in `voice.ts`, silent until recorded) |
-| [T-041](T-041-photo-mode-panel.md) | Photo mode panel | ChatGPT (Codex) | P2 | todo (new) |
+| [T-041](T-041-photo-mode-panel.md) | Photo mode panel | ChatGPT (Codex) | P2 | done ✓ (built by the Director with slice 6, 3 Dec) |
 | [T-042](T-042-mooladri-ui-text.md) | Text for Mooladri's valley; polish of three slice-2 goal lines | ChatGPT (chat) | P1 | done ✓ (PR #39, 22 Nov; with the Commander's trunk concepts; in `valley.ts`) |
 | [T-043](T-043-voice-addendum.md) | Voice addendum: five goal lines, with Hindi and Marathi | Sarvam AI | P2 | done ✓ (PR #40, 22 Nov; plus Sarvam's review of the trunk concepts: accepted) |
-| [T-044](T-044-slice3-polish.md) | Polish of the Director's six slice-3 lines | ChatGPT (chat) | P2 | todo (new) |
+| [T-044](T-044-slice3-polish.md) | Polish of the Director's six slice-3 lines | ChatGPT (chat) | P2 | done ✓ (PR #42, in the game 3 Dec) |
 | [T-018](T-018-codex-text.md) | Codex entries for Jivagraha and Harmony | ChatGPT (chat) | P2 | done ✓ (PR #11; in the game) |
 
 ## Commander

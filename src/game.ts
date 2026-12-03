@@ -54,11 +54,14 @@ import { buildPostFX } from './render/postfx';
 import { Input } from './systems/input';
 import { Backpack, type Slot } from './systems/inventory';
 import {
-  newBase, tickBase, migrateBase, addMachine, removeMachine as removeFromBase, addBelt, beltProblem, beltCost, startResearch, accept,
+  newBase, tickBase, migrateBase, addMachine, setDifficulty, removeMachine as removeFromBase, addBelt, beltProblem, beltCost, startResearch, accept,
   powerNetworks, researchReady, total, type BaseState, type PlacedMachine,
 } from './systems/base';
 import { UI, type Goal } from './ui/ui';
 import { Sound } from './audio/sound';
+import { PhotoMode } from './ui/photo';
+import { PHOTO_CAMERA, PHOTO_TEXT } from './data/photo';
+import { asDifficulty, type DifficultyId } from './data/difficulty';
 
 declare global {
   interface Window { __ready?: boolean; __stats?: unknown; __game?: unknown }
@@ -630,7 +633,7 @@ export async function startGame(opts: GameOptions) {
     if (ms) list.push({ key: 'Chapter 1', text: ms.title, chapter: true });
     list.push({ key: 'Now', text: cur.text });
     if (next) list.push({ key: 'Next', text: next.text });
-    list.push({ key: '???', text: flags.mooladriCalm ? 'A light below the valley does not match the minerals around it…' : 'Something vast moves beneath the glowing forest…', mystery: true });
+    list.push({ key: '???', text: flags.mooladriCalm ? 'Something below the valley glows differently from the rocks around it…' : 'Something vast moves beneath the glowing forest…', mystery: true });
     return list;
   };
   const advanceGoals = () => {
@@ -984,12 +987,64 @@ export async function startGame(opts: GameOptions) {
     return best;
   };
 
-  const begin = (resume: boolean) => {
+  // ── Photo mode (M4 slice 6): the world holds still while the camera moves ──
+  const photo = new PhotoMode(renderer.domElement);
+  const photoView = { yaw: 0, exposure: 1, hide: false, saved: { pitch: 0, dist: 0, shoulder: 0, orbitYaw: 0, orbitPitch: 0 } };
+  const canPhoto = () => playing && !photo.isOpen && !ui.packOpen && !ui.buildOpen && !ui.researchOpen && !ui.codexOpen && !ui.logOpen && !rig.transitioning && !openingLocked() && liftT === -1;
+  const openPhoto = () => {
+    if (!canPhoto()) return false;
+    ui.hidePause();
+    cancelBuild(); endBelt();
+    photoView.saved = { pitch: rig.pitch, dist: rig.dist, shoulder: rig.shoulder, orbitYaw: rig.orbitYaw, orbitPitch: rig.orbitPitch };
+    photoView.yaw = 0; photoView.hide = false; photoView.exposure = renderer.toneMappingExposure;
+    rig.shoulder = 0;
+    photo.open();                      // before releasing the mouse, so that does not open the pause menu
+    if (document.pointerLockElement) document.exitPointerLock();
+    sound.laser(false, null); sound.jet(false);
+    laser.update(1, null, null, new THREE.Vector3());
+    input.keys.clear();
+    return true;
+  };
+  const closePhoto = (toPause = false) => {
+    if (!photo.isOpen) return;
+    photo.close();
+    Object.assign(rig, photoView.saved);
+    renderer.toneMappingExposure = photoView.exposure;
+    input.keys.clear();
+    if (toPause) ui.showPause(() => input.lock()); else input.lock();
+  };
+  photo.onClose = () => closePhoto();
+  photo.onExposure = (v) => { renderer.toneMappingExposure = photoView.exposure * 2 ** v; };
+  photo.onHidePlayer = (hidden) => { photoView.hide = hidden; };
+  photo.onLook = (dx, dy) => {
+    if (rig.mode === 'orbit') {
+      rig.orbitYaw -= dx * PHOTO_CAMERA.turn;
+      rig.orbitPitch = THREE.MathUtils.clamp(rig.orbitPitch + dy * PHOTO_CAMERA.turn, 0.05, 1.3);
+    } else {
+      photoView.yaw -= dx * PHOTO_CAMERA.turn;
+      rig.pitch = THREE.MathUtils.clamp(rig.pitch + dy * PHOTO_CAMERA.turn, PHOTO_CAMERA.minPitch, PHOTO_CAMERA.maxPitch);
+    }
+  };
+  photo.onZoom = (steps) => { if (rig.mode === 'follow') rig.dist = THREE.MathUtils.clamp(rig.dist + steps * 0.6, PHOTO_CAMERA.minDist, PHOTO_CAMERA.maxDist); };
+  const photoFrame = (dt: number) => {
+    input.pollPad();
+    if (input.hit('KeyP')) closePhoto();
+    else if (input.hit('Escape')) closePhoto(true);
+    if (!photo.isOpen) return;
+    if (input.wheel) photo.onZoom(input.wheel);
+    const pos = V(me.pos), up = pos.clone().normalize();
+    player.root.visible = !driving && !photoView.hide; player.tool.visible = false;
+    drone.update(0, pos, up, V(me.heading), { visible: !photoView.hide && rig.mode === 'follow', underground: false });
+    rig.update(dt, pos, up, V(me.heading).applyAxisAngle(up, photoView.yaw));
+    sky.update(camera);
+  };
+
+  const begin = (resume: boolean, difficulty: DifficultyId = 'standard') => {
     if (touch) TouchControls.enterFullscreen();
     sound.start();
     const d = resume ? readSave() : null;
     if (d) load(d);
-    else { try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ } }
+    else { try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ } setDifficulty(base, difficulty); }
     playing = true;
     rig.autoSpin = 0;
     rig.titleFrame = 0;
@@ -1019,11 +1074,11 @@ export async function startGame(opts: GameOptions) {
   }
 
   document.addEventListener('pointerlockchange', () => {
-    if (!document.pointerLockElement && playing && !opts.shot && !ui.packOpen && !ui.buildOpen && !ui.researchOpen && !ui.codexOpen && !ui.logOpen) { save(); ui.showPause(() => input.lock()); }
+    if (!document.pointerLockElement && playing && !opts.shot && !photo.isOpen && !ui.packOpen && !ui.buildOpen && !ui.researchOpen && !ui.codexOpen && !ui.logOpen) { save(); ui.showPause(() => input.lock()); }
   });
   renderer.domElement.addEventListener('click', () => { sound.start(); });
   addEventListener('pointerdown', () => sound.start(), { once: true });   // title music after the first click
-  renderer.domElement.addEventListener('click', () => { if (playing && !input.locked && !opts.shot && !ui.packOpen && !ui.buildOpen && !ui.researchOpen && !ui.codexOpen && !ui.logOpen) { ui.hidePause(); input.lock(); } });
+  renderer.domElement.addEventListener('click', () => { if (playing && !input.locked && !opts.shot && !photo.isOpen && !ui.packOpen && !ui.buildOpen && !ui.researchOpen && !ui.codexOpen && !ui.logOpen) { ui.hidePause(); input.lock(); } });
   addEventListener('keydown', (e) => {
     if (!playing) return;
     if (e.code === 'Tab') { e.preventDefault(); if (ui.buildOpen) closeBuild(false); if (ui.researchOpen) ui.setResearch(false); if (ui.packOpen) closePack(); else { cancelBuild(); endBelt(); openPack(); } }
@@ -1319,6 +1374,7 @@ export async function startGame(opts: GameOptions) {
     if (input.wheel && !building) rig.dist = THREE.MathUtils.clamp(rig.dist + input.wheel * 0.8, 3.5, 14);
 
     const active = playing && !ui.paused && !ui.packOpen && !ui.buildOpen && !ui.researchOpen && !ui.codexOpen && !ui.logOpen && (input.locked || input.touch || opts.shot) && !rig.transitioning && !openingLocked() && liftT === -1;
+    if (input.hit('KeyP') && (active || ui.paused) && openPhoto()) return;
     if (active && input.hit('KeyM')) rig.setMode(rig.mode === 'follow' ? 'orbit' : 'follow', 1.4);
     const look = input.sensitivity;
     let yaw = 0;
@@ -1765,6 +1821,8 @@ export async function startGame(opts: GameOptions) {
       if (ui.researchOpen && researchTimer <= 0) { renderResearch(); researchTimer = 0.4; }
       const baseNight = 1 - daylight(sunElevation(days, P(domeDir)));
       if (baseNight > 0.8 && !wasNight) { wasNight = true; ui.sarathi(SARATHI_EVENTS.nightFalls); if (goalIndex >= CHAPTER1_GOALS.findIndex((g) => g.id === 'night')) flags.sawNight = true; }
+      // A night already under way when its goal appears counts too, so nobody waits a whole extra day.
+      if (wasNight && !flags.sawNight && goalIndex >= CHAPTER1_GOALS.findIndex((g) => g.id === 'night')) flags.sawNight = true;
       if (baseNight < 0.3 && wasNight) { wasNight = false; ui.sarathi(SARATHI_EVENTS.sunrise); if (flags.sawNight) { flags.survivedNight = true; advanceGoals(); } }
       const gridText = `Power ${res.produceKW.toFixed(1)} kW${res.capacity ? ` · Battery ${base.stored.toFixed(0)}/${res.capacity} kWh` : ''}`;
       ui.vitals(base.oxygen, base.power, base.shelterO2 / SURVIVAL.shelterO2Capacity, localClock(days, P(up)), gridText);
@@ -1877,6 +1935,8 @@ export async function startGame(opts: GameOptions) {
       shared.uWilt.value = THREE.MathUtils.clamp((70 - hv) / 50, 0, 1); shared.uThrive.value = THREE.MathUtils.clamp((hv - 80) / 15, 0, 1);
     },
     bloom: () => blooms.spawn(V(me.pos), shared.uTime.value - 3, () => false),
+    photo: (on = true) => (on ? openPhoto() : (closePhoto(true), true)),
+    difficulty: (id?: DifficultyId) => { if (id) setDifficulty(base, id); return asDifficulty(base.difficulty); },
     planetView: () => rig.setMode('orbit', 0.001),
     remove: (i: number) => { removeMachine(base.machines[i]); },
     research: (id: string) => { if (!base.research.done.includes(id)) base.research.done.push(id); refreshFactory(); advanceGoals(); },
@@ -1947,6 +2007,9 @@ export async function startGame(opts: GameOptions) {
 
   // Pause menu: save, load, volumes, mouse sensitivity.
   ui.menu = {
+    difficulty: () => asDifficulty(base.difficulty),
+    setDifficulty: (id) => { setDifficulty(base, id); save(); },
+    photo: () => { openPhoto(); },
     save: () => { save(); return `Saved at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`; },
     load: () => { try { sessionStorage.setItem('corebound.autoload', '1'); } catch { /* ignore */ } location.reload(); },
     home: () => { save(); location.reload(); },
@@ -1965,7 +2028,7 @@ export async function startGame(opts: GameOptions) {
   let autoload = false;
   try { autoload = sessionStorage.getItem('corebound.autoload') === '1'; sessionStorage.removeItem('corebound.autoload'); } catch { /* ignore */ }
   if (autoload && readSave() && !opts.skipTitle) { rig.mode = 'follow'; rig.titleFrame = 0; rig.autoSpin = 0; begin(true); ui.showPause(() => input.lock()); }
-  else if (!opts.skipTitle) ui.showTitle(!!readSave(), () => begin(false), () => begin(true));
+  else if (!opts.skipTitle) ui.showTitle(!!readSave(), (difficulty) => begin(false, difficulty), () => begin(true));
 
   const loop = () => {
     fitView();
@@ -1973,8 +2036,10 @@ export async function startGame(opts: GameOptions) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     fpsAvg += (1 / Math.max(dt, 1e-3) - fpsAvg) * 0.05;
-    update(opts.shot ? 1 / 60 : dt);
+    if (photo.isOpen) photoFrame(dt); else update(opts.shot ? 1 / 60 : dt);
     render();
+    // Straight after drawing, while the picture is still in the canvas.
+    if (photo.takeRequested()) photo.capture(renderer.domElement).then((name) => ui.toast(`${PHOTO_TEXT.saved} ${name}`), () => { /* the browser refused: nothing saved */ });
     if (showStats) {
       const i = renderer.info.render;
       ui.stats(`${fpsAvg.toFixed(0)} fps\n${i.calls} draw calls\n${(i.triangles / 1000).toFixed(0)}k triangles\n${scatter.instances.toLocaleString()} plants & rocks\n${voxels.chunks.size} dug chunks`);

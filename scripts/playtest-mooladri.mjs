@@ -3,7 +3,7 @@
 // moves the drills, runs a bio-filter, plants three bloom spores with E, and checks the gate opens.
 // Needs the dev server on :5173. Exit code 1 if a check fails. Screenshots in .shots/.
 import { chromium } from 'playwright';
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
 page.setDefaultTimeout(300000);
 const errs = []; page.on('pageerror', (e) => errs.push(e.message));
@@ -77,7 +77,7 @@ m = await M();
 await g('teleportTo', m.plants[0].x, m.plants[0].y, m.plants[0].z, 0.8); await frames(3);
 check(/not clean enough/.test(await prompt()), `dirty soil: "${(await prompt()).slice(0, 50)}"`);
 await g('pollute', 14, 3, 5); await frames(3);
-check(/Bring a bloom/.test(await prompt()), `no bloom yet: "${(await prompt()).slice(0, 50)}"`);
+check(/Collect a bloom/.test(await prompt()), `no bloom yet: "${(await prompt()).slice(0, 50)}"`);
 await g('give', 'bloom', 3); await frames(2);
 for (let i = 0; i < 3; i++) {
   await g('teleportTo', m.plants[i].x, m.plants[i].y, m.plants[i].z, 0.8); await frames(3);
@@ -92,7 +92,7 @@ await page.screenshot({ path: '.shots/mooladri-planted.png' });
 // 7. It settles; the valley opens; the forest cleans faster.
 await g('guardianTime', 10); await frames(2);
 m = await M();
-check(m.calm && (await goal()) === 'done', `Mooladri is calm (now: ${await goal()})`);
+check(m.calm && (await goal()) === 'vehicle_bay', `Mooladri is calm (now: ${await goal()})`);
 check((await g('base')).floraBonus === true, 'flora now cleans twice as fast');
 await g('guardianTime', 7); await frames(3);
 m = await M();

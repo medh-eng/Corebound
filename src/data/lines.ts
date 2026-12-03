@@ -24,6 +24,7 @@ export const MACHINE_LINES: Record<string, string> = {
   storage_silo: "Storage silo placed. Connect an incoming belt to store materials, and an outgoing belt when another machine needs them.",
   power_pylon: "Pylon placed. Check its connection to a powered network. A tall pole cannot generate electricity through confidence alone.",
   coal_burner: "Coal burner placed. Carbon will keep it running after sunset. Watch the air as carefully as the power meter.",
+  sabatier_reactor: "Feed hydrogen to the powered reactor to make methane and help clear the air.",
   silicon_furnace: "Silicon furnace placed. It needs silica, carbon and power. The silicon will help improve your drills, backpack and solar cells.",
 };
 

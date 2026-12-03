@@ -1,7 +1,7 @@
 # T-039: SARATHI lines for the Chapter 1 machines, research and vehicles
 
 - **Assigned to:** ChatGPT (chat)
-- **Status:** review
+- **Status:** done (2026-12-03: the Sabatier reactor placement line is in the game; the other lines are kept for later wiring)
 - **Priority:** P2
 - **Deliver to:** `team-inbox/writing/T-039-m4-machine-lines.md`
 

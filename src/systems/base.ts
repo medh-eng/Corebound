@@ -3,6 +3,7 @@
 // auto-drills, storage silos, conveyor belts and research. Plain TypeScript, unit-tested.
 import { BELTS, MACHINES, SURVIVAL, type ItemId, type MachineId } from '../data/items';
 import { RESEARCH, researchById } from '../data/research';
+import { DIFFICULTY, asDifficulty, type DifficultyId } from '../data/difficulty';
 import { HARMONY } from '../data/harmony';
 import { newHarmony, tickHarmony, harmonyValue, bandOf, type HarmonyState } from './harmony';
 
@@ -48,6 +49,8 @@ export interface BaseState {
   harmony: HarmonyState;
   /** Mooladri is calm (M4 slice 3): the forest cleans the air, water and soil twice as fast. */
   floraBonus?: boolean;
+  /** Calm, Standard or Engineer (M4 slice 6; older saves have none and play as Standard). */
+  difficulty?: DifficultyId;
 }
 
 export interface Tick {
@@ -94,6 +97,14 @@ export function migrateBase(b: BaseState): BaseState {
   }
   for (const m of batteries) m.charge = (b.stored ?? 0) / batteries.length;
   return b;
+}
+
+export const difficultyOf = (b: BaseState) => DIFFICULTY[asDifficulty(b.difficulty)];
+
+/** Changes the difficulty at any time. On a level without breakdowns, waiting ones are cleared. */
+export function setDifficulty(b: BaseState, id: DifficultyId) {
+  b.difficulty = id;
+  if (DIFFICULTY[id].faults === 0) for (const m of b.machines) delete m.fault;
 }
 
 export function addMachine(b: BaseState, m: PlacedMachine): PlacedMachine {
@@ -230,6 +241,7 @@ export function researchReady(b: BaseState): boolean {
 export function tickBase(b: BaseState, t: Tick): TickResult {
   migrateBase(b);
   const dt = t.dt;
+  const level = difficultyOf(b);
   const hours = dt * SURVIVAL.gameHoursPerSecond;
   const { netOf } = powerNetworks(b, t.nearShelter);
   const nets = new Map<number, PlacedMachine[]>();
@@ -314,10 +326,10 @@ export function tickBase(b: BaseState, t: Tick): TickResult {
 
   // Harmony: working machines dirty or clean the world; when it suffers, machines need attention.
   const working = b.machines.filter((m) => m.working || m.fuelOn).map((m) => m.id);
-  tickHarmony(b.harmony, working, dt, { clean: effectOn(b, 'clean_smelting'), filter2: effectOn(b, 'bloom_filter'), flora2: !!b.floraBonus });
+  tickHarmony(b.harmony, working, dt, { clean: effectOn(b, 'clean_smelting'), filter2: effectOn(b, 'bloom_filter'), flora2: !!b.floraBonus, pollution: level.pollution });
   const faults: PlacedMachine[] = [];
   const band = bandOf(harmonyValue(b.harmony));
-  const perMin = band === 'collapse' ? HARMONY.faultPerMinute.collapse : band === 'stressed' ? HARMONY.faultPerMinute.stressed : 0;
+  const perMin = level.faults * (band === 'collapse' ? HARMONY.faultPerMinute.collapse : band === 'stressed' ? HARMONY.faultPerMinute.stressed : 0);
   if (perMin > 0) {
     const rnd = t.random ?? Math.random;
     for (const m of b.machines) {
@@ -337,16 +349,16 @@ export function tickBase(b: BaseState, t: Tick): TickResult {
     b.moduleO2! -= takeO2;
     b.oxygen = Math.min(1, b.oxygen + takeO2 / 100);
   } else if (!t.inShelter) {
-    b.oxygen -= (dt / SURVIVAL.oxygenSeconds) * (t.running ? SURVIVAL.sprintO2 : 1);
+    b.oxygen -= (dt / (SURVIVAL.oxygenSeconds * level.airTime)) * (t.running ? SURVIVAL.sprintO2 : 1);
   }
-  b.power -= dt * (SURVIVAL.suitDrainPerSec * (t.running ? 2 : 1) + (t.lasering ? SURVIVAL.laserDrainPerSec : 0));
+  b.power -= dt * level.suitDrain * (SURVIVAL.suitDrainPerSec * (t.running ? 2 : 1) + (t.lasering ? SURVIVAL.laserDrainPerSec : 0));
   b.power = Math.max(0, b.power);
 
   let blackout = false;
   if (b.oxygen <= 0) {
     blackout = true;
     b.blackouts++;
-    b.oxygen = SURVIVAL.wakeOxygen;
+    b.oxygen = level.wakeOxygen;
     b.power = Math.max(b.power, 0.3);
   }
   return { blackout, produceKW: shelterProduce, useKW: shelterUse, capacity: shelterCap, making, smelting, researched, supply, faults };

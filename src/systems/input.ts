@@ -59,7 +59,7 @@ export class Input {
     if (Math.hypot(this.stick.x, this.stick.y) > 0.92) this.keys.add('ShiftTouch'); else this.keys.delete('ShiftTouch');
     if (!p) return { lx: this.stick.x, ly: this.stick.y, rx: 0, ry: 0 };
     const dz = (v: number) => (Math.abs(v) < 0.15 ? 0 : v);
-    const map: [number, string][] = [[0, 'Space'], [1, 'ShiftLeft'], [2, 'KeyE'], [3, 'KeyM'], [4, 'KeyB'], [5, 'KeyQ'], [7, 'Mouse0'], [8, 'Tab'], [10, 'ShiftLeft'], [9, 'Escape']];
+    const map: [number, string][] = [[0, 'Space'], [1, 'ShiftLeft'], [2, 'KeyE'], [3, 'KeyM'], [4, 'KeyB'], [5, 'KeyQ'], [7, 'Mouse0'], [8, 'Tab'], [10, 'ShiftLeft'], [9, 'Escape'], [13, 'KeyP']];
     for (const [i, code] of map) {
       const b = !!p.buttons[i]?.pressed;
       if (b && !this.padPrev[i]) this.pressed.add(code);

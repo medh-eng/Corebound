@@ -2,7 +2,7 @@
 
 *Written by the Director on 2 November 2026. The Commander said **go** the same morning.*
 
-**Progress:** slice 1 ✓ (2 Nov) · slice 2 ✓ (2 Nov) · slice 3 ✓ (22 Nov) · slice 4 ✓ (30 Nov, built here: the Commander kept the web game; the Unity port is paused, see `docs/UNITY-PLAN.md`) · slice 5 next
+**Progress:** slice 1 ✓ (2 Nov) · slice 2 ✓ (2 Nov) · slice 3 ✓ (22 Nov) · slice 4 ✓ (30 Nov, built here: the Commander kept the web game; the Unity port is paused, see `docs/UNITY-PLAN.md`) · slice 5 ✓ (30 Nov) · slice 6 built (3 Dec): difficulty, photo mode, Graphics setting; left: store pages (need the Commander's yes) and the hook test
 
 M4 turns the sandbox into a story you can finish in about an hour: wake in a crashed pod, survive, build a factory, calm Mooladri, find the Fragment and lift off. It is built in **six slices**. Each slice ends playable and live on GitHub Pages, so the Commander can play after each one and stop us early if something feels wrong.
 

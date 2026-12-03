@@ -4,7 +4,7 @@
 // Needs the dev server on :5173. Exit code 1 if a check fails.
 import { chromium } from 'playwright';
 const touch = process.argv.includes('--touch');
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 // The headless browser draws about one frame every few seconds, so the page is small and the checks wait for frames.
 const page = await browser.newPage({ viewport: touch ? { width: 800, height: 360 } : { width: 640, height: 360 } });
 const errs = []; page.on('pageerror', (e) => errs.push(e.message));

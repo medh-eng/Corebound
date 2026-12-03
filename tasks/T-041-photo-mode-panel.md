@@ -1,7 +1,7 @@
 # T-041: Photo mode panel
 
 - **Assigned to:** ChatGPT (Codex)
-- **Status:** todo
+- **Status:** done (built by the Director with slice 6, 2026-12-03; do not give this to a worker)
 - **Priority:** P2 (M4 slice 6; can be built now)
 - **Deliver to:** pull request from branch `chatgpt/T-041-photo-mode`
 

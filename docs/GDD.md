@@ -296,7 +296,19 @@ Rules: wow in minute one; hands busy by minute 3; three goals always visible; so
 
 ## 16. Modes and options
 
-Calm / Standard / Engineer difficulty; Sandbox after world 1. Autosave + 3 manual slots. Graphics presets (Low for Steam Deck/integrated GPUs; Phone for phones and tablets).
+Calm / Standard / Engineer difficulty (table below); Sandbox after world 1. Autosave + 3 manual slots. Graphics presets (Low for Steam Deck/integrated GPUs; Phone for phones and tablets).
+
+**Difficulty** is chosen with a new game and can be changed at any time from the pause menu. Older saves play as Standard. Numbers are starting values (tune).
+
+| | Calm | Standard | Engineer |
+| --- | --- | --- | --- |
+| Time a suit tank lasts outside | twice as long | 4 minutes | a quarter less |
+| Suit power drain | half | normal | normal |
+| Pollution from machines (cleaning is unchanged) | half | normal | a quarter more |
+| Machines needing attention | never | normal | 50% more often |
+| Suit oxygen on waking from a blackout | 35% | 35% | 20% (nothing is ever lost) |
+
+**Photo mode** (P, D-pad down, or the pause menu): the world holds still, the HUD is hidden, drag to turn the camera and wheel or pinch to zoom, set the exposure, hide the Custodian, and save the picture as a PNG.
 
 **Phones and tablets (Android first, from 2026-10-29):** the same game runs in the phone's browser and can be installed to the home screen as an app (full screen, landscape). On-screen controls: a joystick wherever the left thumb lands (push to the edge to run); drag anywhere else to look; Mine, Jump, Use and Scan buttons on the right (holding Mine or Scan and sliding also aims); a row for Bag, Build, Belt, Codex, Planet, O₂, Pick up and Dance; Place, Turn and Cancel appear while building; ✕ closes panels. Goals, tips and prompts name the buttons instead of keys (`src/data/controls.ts`). The Phone preset draws at screen resolution, without shadows (they can be turned on) or multisampling, with a quarter-size glow and 65% of the grass and ferns. A Play Store version comes later as a wrapper around the same game. Rebindable keys, text size, subtitles, colour-blind support. English first; text externalised for translation (Hindi and Marathi next, with Sarvam AI).
 
@@ -410,4 +422,5 @@ Calm / Standard / Engineer difficulty; Sandbox after world 1. Autosave + 3 manua
 | 2026-11-22 | Recommendation (not yet decided): freeze the web game at slice 3, run the hook test, port to Unity (URP), and build slices 4–6 only in Unity (`docs/UNITY-PLAN.md`) | The Commander asked; **owner decides** |
 | 2026-11-30 | **Decision: stay on the web build; the Unity port is paused.** The Commander's PC (GeForce GT 610, 8 GB RAM) crashed its graphics driver twice under Unity, so slices 4–6 are built in the web game as in the original plan; `Corebound-Unity` stays as a frozen port (it reached slices 1–3 plus a first rover/launch prototype). Revisit if better hardware arrives | The Commander said yes after the Director's advice |
 | 2026-11-30 | **M4 slice 4.** Vehicle bay (craftable machine: 8 iron plates, 4 silicon), rover assembled at the bay (10 plates, 6 silicon, 1 battery, taken with E), driven with W/S and A/D (13 m/s, 22 with Shift, no jump), E to get in and out. The Quantum Fragment floats on a plinth in the middle of Mooladri's valley, scanned with the normal scanner; the planned "chamber below" is simplified to the valley floor | Slice 4 plan; numbers to tune after play |
+| 2026-12-03 | **Difficulty levels defined** (§16): Calm, Standard (unchanged) and Engineer change air, suit power, pollution, breakdowns and the wake-up air; Engineer never takes items; changeable at any time | The Commander chose each of the Director's recommendations |
 | Open | price; repo visibility at launch; final art direction sign-off | **owner** |

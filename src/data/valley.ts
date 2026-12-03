@@ -14,8 +14,8 @@ export const VALLEY_PROMPTS = {
   bloom_spores_wrong: 'The soil is not clean enough for planting yet.',
   valley_open: 'Mooladri is calm. The valley path is open.',
   // Director's additions (short, for the worker polish pass):
-  bloom_spores_none: 'Bring a bloom to plant here: collect one with the laser.',
-  drill_place_on_root: 'Not on a marked root: give the roots room.',
+  bloom_spores_none: 'Collect a bloom with the laser, then bring it here.',
+  drill_place_on_root: 'Place the drill clear of the marked roots.',
 };
 
 /** The four calming steps, in order (goal panel text and SARATHI's line as the step begins). */

@@ -31,7 +31,7 @@ export const CHAPTER1_GOALS: StoryGoal[] = [
   { id: 'memory_logs', text: 'Follow the blue beams to find 3 memory logs; press E to read each one', sarathi: 'Follow the blue beams to find three memory logs scattered by the crash and read each one.' },
   { id: 'harmony_look', text: 'Press M to see the whole planet — and how healthy it is', sarathi: 'Our machines make smoke and stir up mud. The planet notices. Look at it from above.' },
   // M4 slice 3: Mooladri (valley.ts, scenes.ts GUARDIAN_LINES). Calmed, never fought.
-  { id: 'guardian_find', text: 'Follow the tremor to the forest valley: walk towards the pale-green light', sarathi: GUARDIAN_LINES.first_tremor },
+  { id: 'guardian_find', text: 'Follow the pale-green beam to the forest valley', sarathi: GUARDIAN_LINES.first_tremor },
   { id: 'seismic_scan', ...VALLEY_STEPS.seismic_scan },
   { id: 'move_drills', ...VALLEY_STEPS.move_drills },
   { id: 'bio_filters_valley', ...VALLEY_STEPS.bio_filters_valley },
