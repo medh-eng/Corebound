@@ -60,6 +60,7 @@ import {
 import { UI, type Goal } from './ui/ui';
 import { Sound } from './audio/sound';
 import { PhotoMode } from './ui/photo';
+import { SAFE_MODE, GRAPHICS_LOST } from './data/graphics';
 import { PHOTO_CAMERA, PHOTO_TEXT } from './data/photo';
 import { asDifficulty, type DifficultyId } from './data/difficulty';
 
@@ -82,6 +83,8 @@ export interface GameOptions {
   log?: string;         // preview: open this memory log a few seconds after the game starts
   fps?: boolean;        // show the frame rate from the start (F3 on a keyboard)
   wake?: boolean;       // testing: play the wake-up even when the title is skipped (?wake=1)
+  noEffects?: boolean;  // trouble-shooting: draw straight to the screen, without bloom or the colour grade
+  safe?: boolean;       // old graphics cards: smaller picture, 30 frames a second, fewer plants, no shadows
 }
 
 const SAVE_KEY = 'corebound.save.v1';
@@ -122,7 +125,7 @@ export async function startGame(opts: GameOptions) {
   loadGroundTextures((n) => assetUrl(`textures/${n}.webp`));
 
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: opts.shot });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 1 : low ? 1 : 1.5));
+  renderer.setPixelRatio(opts.safe ? SAFE_MODE.pixelRatio : Math.min(devicePixelRatio, phone ? 1 : low ? 1 : 1.5));
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -315,7 +318,7 @@ export async function startGame(opts: GameOptions) {
     { pos: domePoint, radius: 8 }, { pos: lotusPoint, radius: 4 }, { pos: spawnPoint, radius: 4.5 },
     { pos: modulePoint, radius: 6 }, { pos: podPoint, radius: 3 }, ...propClear,
     { pos: moo.point, radius: MO.clearRadius }, { pos: moo.valleyPoint, radius: 9.5 }, { pos: moo.gatePoint, radius: 5 },
-  ], phone ? 0.65 : 1);
+  ], opts.safe ? SAFE_MODE.plantDensity : phone ? 0.65 : 1);
   scene.add(scatter.group);
   colliders.push(...scatter.colliders);
   scene.add(decorateBase(terrain, { up: up0, forward, right }, { dome: domePoint }));
@@ -358,6 +361,7 @@ export async function startGame(opts: GameOptions) {
   // Shadows setting: 2 high, 1 low, 0 off.
   let shadowLevel = phone ? 0 : low ? 1 : 2;
   try { const v = localStorage.getItem('corebound.shadows'); if (v !== null) shadowLevel = Number(v); } catch { /* default */ }
+  if (opts.safe) shadowLevel = 0;
   const setShadows = (lvl: number) => {
     const wasOn = sun.castShadow;
     shadowLevel = lvl;
@@ -1884,7 +1888,8 @@ export async function startGame(opts: GameOptions) {
 
   const render = () => {
     renderer.info.reset();
-    post.composer.render();
+    if (opts.noEffects) renderer.render(scene, camera);
+    else post.composer.render();
   };
 
   // Hooks for tests and tuning in the browser console.
@@ -2022,6 +2027,25 @@ export async function startGame(opts: GameOptions) {
   };
   ui.onGear(() => { if (document.pointerLockElement) document.exitPointerLock(); else if (playing) { save(); ui.showPause(() => input.lock()); } });
 
+  // An old or overheated graphics card can stop drawing altogether: keep the progress and say so plainly.
+  let graphicsLost = false;
+  renderer.domElement.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    if (graphicsLost) return;
+    graphicsLost = true;
+    if (playing) save();
+    sound.laser(false, null); sound.jet(false);
+    if (document.pointerLockElement) document.exitPointerLock();
+    document.body.insertAdjacentHTML('beforeend', `<div id="gfx-lost" role="alertdialog" aria-modal="true"><div><h2>${GRAPHICS_LOST.title}</h2>${playing ? `<p>${GRAPHICS_LOST.saved}</p>` : ''}<p>${GRAPHICS_LOST.help}</p><button class="btn" id="gfx-safe">${GRAPHICS_LOST.safe}</button><button class="btn small" id="gfx-plain">${GRAPHICS_LOST.plain}</button></div></div>`);
+    const restart = (safeMode: boolean) => {
+      const url = new URL(location.href);
+      if (safeMode) url.searchParams.set('safe', '1'); else url.searchParams.delete('safe');
+      location.href = url.href;
+    };
+    document.getElementById('gfx-safe')!.onclick = () => restart(true);
+    document.getElementById('gfx-plain')!.onclick = () => restart(false);
+  });
+
   ui.loading('Ready', 1);
   await nextFrame();
   ui.hideLoading();
@@ -2031,8 +2055,11 @@ export async function startGame(opts: GameOptions) {
   else if (!opts.skipTitle) ui.showTitle(!!readSave(), (difficulty) => begin(false, difficulty), () => begin(true));
 
   const loop = () => {
-    fitView();
+    if (graphicsLost) return;
     const now = performance.now();
+    // Safe mode skips screen refreshes to hold the frame rate down (2 ms of slack for uneven timers).
+    if (opts.safe && !opts.shot && now - last < 1000 / SAFE_MODE.maxFps - 2) { requestAnimationFrame(loop); return; }
+    fitView();
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     fpsAvg += (1 / Math.max(dt, 1e-3) - fpsAvg) * 0.05;

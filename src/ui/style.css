@@ -362,3 +362,9 @@ body.touch #photo-bar .btn, body.touch #photo-bar label { min-height: 44px; }
   #title .difficulty .note { flex-basis: auto; }
   #title .bottom > .note { display: none; }
 }
+
+/* Trouble-shooting for old graphics cards (?blur=0 or ?safe=1): no frosted glass. */
+body.noblur *, body.noblur *::before, body.noblur *::after { backdrop-filter: none !important; }
+#gfx-lost { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: #0b0a1c; text-align: center; pointer-events: auto; }
+#gfx-lost > div { max-width: 480px; }
+#gfx-lost .btn { margin: 6px; }

@@ -2,6 +2,12 @@
 
 *Updated by the Director (Claude) at the end of every session. Newest first. The Commander reads this to know where everything stands.*
 
+## 2026-12-03 (afternoon): black squares and white screen on the GT 610
+
+**Commander's report (live slice 6):** black rectangles at times; about 20–30 fps; 3–4 second stalls near 20 fps; after about 5 minutes a white screen and a message that the PC's graphics are not supported. Cause not confirmed; it looks like the graphics card or its driver giving up under load. A short headless measurement showed about 117 MB of textures and no steady growth.
+
+**Fix prepared:** `?safe=1` (picture drawn at 60% size, 30 fps cap, no glow or colour pass, no frosted glass, no shadows, fewer plants; numbers in `src/data/graphics.ts`); `?fx=0` and `?blur=0` to narrow down the black squares; if the card stops drawing, the game now saves and offers a restart in safe mode. Tests 273 pass, build passes; graphics loss simulated headless. **Not yet proven on the GT 610.**
+
 ## 2026-12-03: M4 slice 6 (difficulty, photo mode, graphics setting, pacing check)
 
 Built and saved on this PC; **not yet pushed to GitHub**, so the web link still shows slice 5.
